@@ -1,5 +1,5 @@
 <!-- ============================================================ -->
-<!-- GoLoco · index273 REV1                                            -->
+<!-- GoLoco · index274 REV1                                            -->
 <!-- ============================================================ -->
 <!DOCTYPE html>
 <html lang="en">
@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="GoLoco">
-<title>GoLoco · index273 REV1</title>
+<title>GoLoco · index274 REV1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;900&family=VT323&display=swap" rel="stylesheet">
 <style>
@@ -20,7 +20,7 @@
   --text-dark: #2a1a08; --text-mid: #5a4030; --text-light: #8a7060;
   --screw: #b8a888; --radius-sm: 3px;
 }
-* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; } /* manipulation = no double-tap zoom */
 html { height: 100%; background: #c9b99a; }
 body { height: 100%; background: #c9b99a; font-family: 'DM Sans', sans-serif; color: var(--text-dark); overflow: hidden; }
 body::before {
@@ -760,7 +760,7 @@ tr.played-row.playing td { opacity: 1; }
 </head>
 <body>
 <script>/* *** BUMP_VERSION_HERE *** */
-const APP_VERSION = 'index273 REV1';
+const APP_VERSION = 'index274 REV1';
 </script>
 <div id="app">
 
@@ -1455,6 +1455,8 @@ function drawEQ() {
   const end = e => { if (drag && e.pointerId === drag.pid) drag = null; };
   c.addEventListener('pointerup', end);
   c.addEventListener('pointercancel', end);
+  // iOS Safari can still double-tap zoom over a canvas, so swallow the native touch (pointer events still fire)
+  ['touchstart', 'touchend'].forEach(ev => c.addEventListener(ev, e => e.preventDefault(), { passive: false }));
 
   document.querySelectorAll('.eq-bandbtn').forEach(btn =>
     btn.addEventListener('click', () => { _eqSel = btn.dataset.band; refreshEQUI(); }));
