@@ -1,5 +1,5 @@
 <!-- ============================================================ -->
-<!-- GoLoco · index272 REV1                                            -->
+<!-- GoLoco · index273 REV1                                            -->
 <!-- ============================================================ -->
 <!DOCTYPE html>
 <html lang="en">
@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="GoLoco">
-<title>GoLoco · index272 REV1</title>
+<title>GoLoco · index273 REV1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;900&family=VT323&display=swap" rel="stylesheet">
 <style>
@@ -647,7 +647,6 @@ tr.cued.playing td { background: #ffe600 !important; }
 .eq-bandbtn.sel { border-color: var(--band); background: #fffff6; }
 .eq-qrow { display: flex; align-items: center; gap: 14px; margin-top: 10px; min-height: 40px; }
 .eq-qrow .fxo-slider { flex: 1; min-width: 0; }
-.eq-qrow .fxo-slider:disabled { opacity: 0.3; }
 #eq-q-val { font-family: 'Share Tech Mono', monospace; font-size: 22px; color: var(--orange); min-width: 74px; }
 #eq-shape-btn { min-width: 84px; font-size: 17px; padding: 4px 8px; }
 #eq-shape-btn:disabled { visibility: hidden; }
@@ -761,7 +760,7 @@ tr.played-row.playing td { opacity: 1; }
 </head>
 <body>
 <script>/* *** BUMP_VERSION_HERE *** */
-const APP_VERSION = 'index272 REV1';
+const APP_VERSION = 'index273 REV1';
 </script>
 <div id="app">
 
@@ -1265,7 +1264,6 @@ function refreshEQUI() {
   const q = document.getElementById('eq-q');
   const shelf = s.type !== 'peaking';
   q.value = s.q;
-  q.disabled = shelf;
   document.getElementById('eq-q-val').textContent = shelf ? '—' : s.q.toFixed(1);
   const sb = document.getElementById('eq-shape-btn');
   sb.disabled = !b.side;
@@ -1461,6 +1459,8 @@ function drawEQ() {
   document.querySelectorAll('.eq-bandbtn').forEach(btn =>
     btn.addEventListener('click', () => { _eqSel = btn.dataset.band; refreshEQUI(); }));
   document.getElementById('eq-q').addEventListener('input', e => {
+    const shape = _eqEl('s', _eqSel);
+    if (shape) shape.value = 'bell';   // shelves have no Q, so using the slider makes the band a bell
     _eqEl('q', _eqSel).value = e.target.value; updateEQ();
   });
   document.getElementById('eq-shape-btn').addEventListener('click', () => {
