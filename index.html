@@ -1,5 +1,5 @@
 <!-- ============================================================ -->
-<!-- GoLoco · index271 REV1                                            -->
+<!-- GoLoco · index272 REV1                                            -->
 <!-- ============================================================ -->
 <!DOCTYPE html>
 <html lang="en">
@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="GoLoco">
-<title>GoLoco · index271 REV1</title>
+<title>GoLoco · index272 REV1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;900&family=VT323&display=swap" rel="stylesheet">
 <style>
@@ -629,34 +629,34 @@ tr.cued.playing td { background: #ffe600 !important; }
 }
 .fxo-reset-btn:active { transform: translateY(1px); border-bottom-width: 1px; }
 .fxo-reset-btn:hover { border-color: var(--orange); color: var(--orange); }
-.fxo-bands {
-  display: flex; flex-direction: row; align-items: stretch;
-  gap: 0;
+/* index272 — draggable 3-band EQ graph */
+#eq-graph {
+  display: block; width: 100%; height: clamp(200px, 36vh, 340px);
+  background: #fffff6; border: 1px solid var(--tan);
+  box-shadow: inset 0 1px 4px rgba(0,0,0,0.2);
+  touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
-.fxo-band {
-  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px;
-  padding: 0 12px;
+#eq-graph:active { cursor: grabbing; }
+.eq-bandbtns { display: flex; gap: 8px; margin-top: 8px; }
+.eq-bandbtn {
+  flex: 1; background: rgba(0,0,0,0.04); border: 2px solid rgba(0,0,0,0.13); border-radius: 0;
+  padding: 5px 2px; cursor: pointer; font-family: 'DM Sans', sans-serif; color: var(--text-dark);
 }
-.fxo-band-freq {
-  font-family: 'Share Tech Mono', monospace; font-size: 33px; letter-spacing: 1px;
-  color: var(--orange); font-weight: 400; text-align: center;
-}
-.fxo-band-divider {
-  width: 1px; background: rgba(0,0,0,0.12); flex-shrink: 0; margin: 4px 0;
-}
-.fxo-ctrl-pair {
-  display: flex; flex-direction: column; gap: 10px; width: 100%; align-items: center;
-}
-/* Row variant: WIDTH+GAIN on left, FREQ counter on right — retired index229 */
+.eq-bandbtn b { display: block; font-size: 17px; font-weight: 900; letter-spacing: 1.5px; color: var(--band); }
+.eq-bandbtn span { display: block; font-family: 'Share Tech Mono', monospace; font-size: 15px; white-space: nowrap; }
+.eq-bandbtn.sel { border-color: var(--band); background: #fffff6; }
+.eq-qrow { display: flex; align-items: center; gap: 14px; margin-top: 10px; min-height: 40px; }
+.eq-qrow .fxo-slider { flex: 1; min-width: 0; }
+.eq-qrow .fxo-slider:disabled { opacity: 0.3; }
+#eq-q-val { font-family: 'Share Tech Mono', monospace; font-size: 22px; color: var(--orange); min-width: 74px; }
+#eq-shape-btn { min-width: 84px; font-size: 17px; padding: 4px 8px; }
+#eq-shape-btn:disabled { visibility: hidden; }
+
 .fxo-ctrl {
   display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%;
   border: 1px solid rgba(0,0,0,0.13); border-radius: 3px;
   padding: 6px 6px 7px; background: rgba(0,0,0,0.04);
 }
-/* FREQ flip counter needs same bottom gap as gain counter before its slider */
-.fxo-ctrl .flip-counter { margin-bottom: 8px; }
-/* Wrap for freq slider matches gain-row spacing */
-.fxo-freq-row { width: 100%; }
 .fxo-ctrl-wide { flex: 1; }
 .fxo-ctrl-label {
   font-family: 'Share Tech Mono', monospace; font-size: 20px; letter-spacing: 1px;
@@ -667,66 +667,6 @@ tr.cued.playing td { background: #ffe600 !important; }
   font-weight: 400; text-align: center; min-width: 120px;
 }
 
-/* Flip counter — tight padding, no extra space */
-.flip-counter {
-  display: inline-flex; gap: 1px; align-items: center; justify-content: center;
-  background: #0e0e12; border-radius: 3px;
-  padding: 1px 3px;
-  box-shadow: inset 0 2px 6px rgba(0,0,0,0.7), 0 1px 0 rgba(255,255,255,0.08);
-  cursor: default; transition: background 0.15s;
-}
-/* Positive gain: black digits on ivory */
-.flip-counter.fc-pos { background: #e8dfc8; box-shadow: inset 0 1px 3px rgba(0,0,0,0.15); }
-.flip-counter.fc-pos .flip-digit { background: #e8dfc8; box-shadow: none; }
-.flip-counter.fc-pos .flip-digit-inner span { color: #1a1008; text-shadow: none; }
-.flip-counter.fc-pos .flip-suffix { color: #5a4030; }
-/* Negative gain: ivory digits on flat orange */
-.flip-counter.fc-neg { background: #d4621a; box-shadow: none; }
-.flip-counter.fc-neg .flip-digit { background: #d4621a; box-shadow: none; }
-.flip-counter.fc-neg .flip-digit::after { background: rgba(0,0,0,0.1); }
-.flip-counter.fc-neg .flip-digit-inner span { color: #e8dfc8; text-shadow: none; }
-.flip-counter.fc-neg .flip-suffix { color: #e8dfc8; }
-.flip-digit {
-  display: inline-flex; flex-direction: column;
-  width: 22px; height: 28px;
-  overflow: hidden; position: relative;
-  background: #181820; border-radius: 2px;
-  box-shadow: inset 0 1px 4px rgba(0,0,0,0.8);
-}
-.flip-digit::after {
-  content: ''; position: absolute; left: 0; right: 0; top: 50%;
-  height: 1px; background: rgba(0,0,0,0.6); z-index: 2; pointer-events: none;
-}
-.flip-digit-inner {
-  position: absolute; top: 0; left: 0; right: 0;
-  transition: transform 0.18s cubic-bezier(0.25,0.8,0.25,1);
-  will-change: transform;
-}
-.flip-digit-inner span {
-  display: flex; align-items: center; justify-content: center;
-  height: 28px; width: 100%;
-  font-family: 'DM Sans', sans-serif; font-size: 26px;
-  color: #d8c89a; font-weight: 700; letter-spacing: 0;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.8);
-}
-.flip-suffix {
-  font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
-  color: #8a7858; margin-left: 3px; align-self: center;
-  letter-spacing: 0.5px;
-}
-.fxo-gain-row {
-  display: flex; align-items: center; gap: 6px; width: 100%;
-}
-.fxo-gain-row .fxo-slider { flex: 1; }
-.fxo-gain-sign {
-  font-family: 'Share Tech Mono', monospace; font-size: 22px;
-  font-weight: 700; flex-shrink: 0; width: 18px; text-align: center;
-  line-height: 1; transition: color 0.12s;
-}
-.fxo-gain-sign.pos { color: #ffffff; text-shadow: 0 0 6px rgba(58,154,48,0.9); }
-.fxo-gain-sign.neg { color: #ffffff; text-shadow: 0 0 6px rgba(204,34,0,0.9); }
-.fxo-gain-sign.zero { color: var(--text-light); text-shadow: none; }
-
 /* Sliders */
 .fxo-slider {
   -webkit-appearance: none;
@@ -734,9 +674,6 @@ tr.cued.playing td { background: #ffe600 !important; }
 }
 .fxo-slider.q-slider {
   background: linear-gradient(90deg, #5a4030 0%, #b8921a 40%, #5a4030 100%);
-}
-.fxo-slider.gain-slider {
-  background: linear-gradient(90deg, #0a3a10 0%, #2a8020 35%, #5a4030 50%, #a04010 65%, #cc2200 100%);
 }
 .fxo-slider.fxo-reverb-slider {
   background: linear-gradient(90deg, #1a2838 0%, #204878 50%, #3080c0 100%);
@@ -824,7 +761,7 @@ tr.played-row.playing td { opacity: 1; }
 </head>
 <body>
 <script>/* *** BUMP_VERSION_HERE *** */
-const APP_VERSION = 'index271 REV1';
+const APP_VERSION = 'index272 REV1';
 </script>
 <div id="app">
 
@@ -1039,76 +976,32 @@ const APP_VERSION = 'index271 REV1';
           <div class="fxo-section-label">Parametric EQ</div>
           <button class="fxo-reset-btn" onclick="resetEQ()" title="Reset all EQ bands to flat">RESET</button>
         </div>
-        <div class="fxo-bands">
-
-          <div class="fxo-band">
-            <div class="fxo-ctrl">
-              <div class="fxo-ctrl-label">FREQ</div>
-              <div id="eq-f-100-flip" class="flip-counter"></div>
-              <div class="fxo-freq-row"><input type="range" class="fxo-slider freq-slider" id="eq-f-100" min="20" max="500" step="1" value="100" oninput="updateEQ()"></div>
-            </div>
-            <div class="fxo-ctrl">
-              <div class="fxo-ctrl-label">WIDTH</div>
-              <div class="fxo-ctrl-val" id="eq-q-100-val">Q 1.4</div>
-              <input type="range" class="fxo-slider q-slider" id="eq-q-100" min="0.2" max="8" step="0.1" value="1.4" oninput="updateEQ()">
-            </div>
-            <div class="fxo-ctrl">
-              <div class="fxo-ctrl-label">GAIN</div>
-              <div id="eq-g-100-flip" class="flip-counter" style="cursor:pointer" title="Tap to reset gain to 0" onclick="document.getElementById('eq-g-100').value=0;updateEQ()"></div>
-              <div class="fxo-gain-row">
-                <span class="fxo-gain-sign" id="eq-g-100-sign">●</span>
-                <input type="range" class="fxo-slider gain-slider" id="eq-g-100" min="-18" max="18" step="0.5" value="0" oninput="updateEQ()">
-              </div>
-            </div>
-          </div>
-
-          <div class="fxo-band-divider"></div>
-
-          <div class="fxo-band">
-            <div class="fxo-ctrl">
-              <div class="fxo-ctrl-label">FREQ</div>
-              <div id="eq-f-1k-flip" class="flip-counter"></div>
-              <div class="fxo-freq-row"><input type="range" class="fxo-slider freq-slider" id="eq-f-1k" min="200" max="5000" step="10" value="1000" oninput="updateEQ()"></div>
-            </div>
-            <div class="fxo-ctrl">
-              <div class="fxo-ctrl-label">WIDTH</div>
-              <div class="fxo-ctrl-val" id="eq-q-1k-val">Q 1.4</div>
-              <input type="range" class="fxo-slider q-slider" id="eq-q-1k" min="0.2" max="8" step="0.1" value="1.4" oninput="updateEQ()">
-            </div>
-            <div class="fxo-ctrl">
-              <div class="fxo-ctrl-label">GAIN</div>
-              <div id="eq-g-1k-flip" class="flip-counter" style="cursor:pointer" title="Tap to reset gain to 0" onclick="document.getElementById('eq-g-1k').value=0;updateEQ()"></div>
-              <div class="fxo-gain-row">
-                <span class="fxo-gain-sign" id="eq-g-1k-sign">●</span>
-                <input type="range" class="fxo-slider gain-slider" id="eq-g-1k" min="-18" max="18" step="0.5" value="0" oninput="updateEQ()">
-              </div>
-            </div>
-          </div>
-
-          <div class="fxo-band-divider"></div>
-
-          <div class="fxo-band">
-            <div class="fxo-ctrl">
-              <div class="fxo-ctrl-label">FREQ</div>
-              <div id="eq-f-10k-flip" class="flip-counter"></div>
-              <div class="fxo-freq-row"><input type="range" class="fxo-slider freq-slider" id="eq-f-10k" min="2000" max="20000" step="100" value="10000" oninput="updateEQ()"></div>
-            </div>
-            <div class="fxo-ctrl">
-              <div class="fxo-ctrl-label">WIDTH</div>
-              <div class="fxo-ctrl-val" id="eq-q-10k-val">Q 1.4</div>
-              <input type="range" class="fxo-slider q-slider" id="eq-q-10k" min="0.2" max="8" step="0.1" value="1.4" oninput="updateEQ()">
-            </div>
-            <div class="fxo-ctrl">
-              <div class="fxo-ctrl-label">GAIN</div>
-              <div id="eq-g-10k-flip" class="flip-counter" style="cursor:pointer" title="Tap to reset gain to 0" onclick="document.getElementById('eq-g-10k').value=0;updateEQ()"></div>
-              <div class="fxo-gain-row">
-                <span class="fxo-gain-sign" id="eq-g-10k-sign">●</span>
-                <input type="range" class="fxo-slider gain-slider" id="eq-g-10k" min="-18" max="18" step="0.5" value="0" oninput="updateEQ()">
-              </div>
-            </div>
-          </div>
-
-        </div><!-- /fxo-bands -->
+        <canvas id="eq-graph"></canvas>
+        <div class="eq-bandbtns">
+          <button class="eq-bandbtn" data-band="100" style="--band:#d6202a"><b>BASS</b><span></span></button>
+          <button class="eq-bandbtn sel" data-band="1k" style="--band:#1f9a4a"><b>MIDDLE</b><span></span></button>
+          <button class="eq-bandbtn" data-band="10k" style="--band:#3a44b8"><b>TREBLE</b><span></span></button>
+        </div>
+        <div class="eq-qrow">
+          <span class="fxo-ctrl-label">Q</span>
+          <input type="range" class="fxo-slider q-slider" id="eq-q" min="0.2" max="8" step="0.1" value="1.4">
+          <span id="eq-q-val">1.4</span>
+          <button class="sel-btn" id="eq-shape-btn">SHELF</button>
+        </div>
+        <!-- stored EQ values (saved/restored with the other settings) -->
+        <div hidden>
+          <input type="range" id="eq-f-100" min="20" max="500" step="1" value="100">
+          <input type="range" id="eq-q-100" min="0.2" max="8" step="0.1" value="1.4">
+          <input type="range" id="eq-g-100" min="-18" max="18" step="0.5" value="0">
+          <input type="range" id="eq-f-1k" min="200" max="5000" step="10" value="1000">
+          <input type="range" id="eq-q-1k" min="0.2" max="8" step="0.1" value="1.4">
+          <input type="range" id="eq-g-1k" min="-18" max="18" step="0.5" value="0">
+          <input type="range" id="eq-f-10k" min="2000" max="20000" step="100" value="10000">
+          <input type="range" id="eq-q-10k" min="0.2" max="8" step="0.1" value="1.4">
+          <input type="range" id="eq-g-10k" min="-18" max="18" step="0.5" value="0">
+          <input type="hidden" id="eq-s-100" value="shelf">
+          <input type="hidden" id="eq-s-10k" value="shelf">
+        </div>
       </div><!-- /eq section -->
 
       <!-- REVERB -->
@@ -1162,8 +1055,6 @@ const APP_VERSION = 'index271 REV1';
 <script>
 document.getElementById('version-label').textContent = APP_VERSION;
 document.title = 'GoLoco · ' + APP_VERSION;
-// Init flip counters after DOM is ready
-setTimeout(_initFlipCounters, 0);
 
 // ── Migrate old sv_ localStorage keys to gl_ (one-time, silent) ──
 (function(){
@@ -1250,7 +1141,7 @@ function setupAudioAnalyser() {
       src.connect(_masterGain);
       _masterGain.connect(_panner);
 
-      // ── EQ: 3 peaking filters ───────────────────────────────────────
+      // ── EQ: 3 filters (updateEQ sets bass/treble to shelf or bell) ───────────────────────────────────────
       _eq100  = _audioCtx.createBiquadFilter();
       _eq1k   = _audioCtx.createBiquadFilter();
       _eq10k  = _audioCtx.createBiquadFilter();
@@ -1321,154 +1212,272 @@ function setupAudioAnalyser() {
   }
 }
 
-// ── Flip Counter — mechanical digit display ───────────────────────────────────
-// Each band has its own flip state (array of current digit chars per column)
-const _flipState = { '100': null, '1k': null, '10k': null };
+// ── Parametric EQ — draggable 3-band graph (index272) ───────────────────────────
+// Each coloured line is one band: drag left/right for frequency, up/down for gain.
+// The thin dark line is the combined result of all three (what you actually hear).
+const EQ_BANDS = [
+  { id: '100', color: '#d6202a', name: 'BASS',   def: 100,   side: 'low'  },
+  { id: '1k',  color: '#1f9a4a', name: 'MIDDLE', def: 1000,  side: null   },
+  { id: '10k', color: '#3a44b8', name: 'TREBLE', def: 10000, side: 'high' },
+];
+const EQ_FMIN = 20, EQ_FMAX = 20000, EQ_DB = 18;
+let _eqSel = '1k';
 
-function _buildFlipCounter(containerId, numDigits) {
-  const el = document.getElementById(containerId);
-  if (!el) return;
-  el.innerHTML = '';
-  for (let i = 0; i < numDigits; i++) {
-    const col = document.createElement('div');
-    col.className = 'flip-digit';
-    col.dataset.col = i;
-    // Stack 0-9 as spans inside inner div
-    const inner = document.createElement('div');
-    inner.className = 'flip-digit-inner';
-    for (let d = 0; d <= 9; d++) {
-      const s = document.createElement('span');
-      s.textContent = d;
-      inner.appendChild(s);
-    }
-    col.appendChild(inner);
-    el.appendChild(col);
-  }
-  // suffix label appended after digits
-  const sfx = document.createElement('span');
-  sfx.className = 'flip-suffix';
-  sfx.dataset.role = 'suffix';
-  el.appendChild(sfx);
+const _eqEl = (k, id) => document.getElementById('eq-' + k + '-' + id);
+function eqState(b) {
+  const shelfEl = _eqEl('s', b.id);
+  const shelf = !!shelfEl && shelfEl.value !== 'bell';
+  return {
+    f: parseFloat(_eqEl('f', b.id).value),
+    q: parseFloat(_eqEl('q', b.id).value),
+    g: parseFloat(_eqEl('g', b.id).value),
+    type: !shelf ? 'peaking' : b.side === 'low' ? 'lowshelf' : 'highshelf'
+  };
 }
-
-function _setFlipValue(containerId, hz) {
-  const el = document.getElementById(containerId);
-  if (!el) return;
-  // Decide display: kHz (1 decimal) or Hz (integer)
-  let displayStr, suffix;
-  if (hz >= 1000) {
-    const khz = hz / 1000;
-    // e.g. 10000 → "10.0", 1500 → "1.5"
-    displayStr = khz.toFixed(khz % 1 === 0 ? 0 : 1).replace('.', '');
-    // pad to match digit count — we always show 3 digit cols for kHz
-    // e.g. "10" → "100" (10.0 kHz shown as 10.0 → digits "100")
-    // Actually encode as fixed-point: multiply by 10, zero-pad to 3 digits
-    const tenths = Math.round(hz / 100); // e.g. 10000→100, 1000→10, 2500→25
-    displayStr = String(tenths).padStart(3, '0'); // "100", "010", "025"
-    suffix = 'kHz';
-  } else {
-    displayStr = String(Math.round(hz)).padStart(3, '0');
-    suffix = 'Hz';
-  }
-
-  // Build counter if needed or if digit count changed
-  const digits = el.querySelectorAll('.flip-digit');
-  if (digits.length !== displayStr.length) {
-    _buildFlipCounter(containerId, displayStr.length);
-  }
-
-  // Animate each digit column
-  el.querySelectorAll('.flip-digit').forEach((col, i) => {
-    const targetDigit = parseInt(displayStr[i], 10);
-    const inner = col.querySelector('.flip-digit-inner');
-    // Each span is 34px tall; offset by targetDigit * -34px
-    inner.style.transform = `translateY(${targetDigit * -28}px)`;
-  });
-
-  // Update suffix
-  const sfx = el.querySelector('[data-role="suffix"]');
-  if (sfx) sfx.textContent = suffix;
-}
-
-function _setGainFlip(containerId, db) {
-  const el = document.getElementById(containerId);
-  if (!el) return;
-  const abs = Math.abs(db);
-  const sign = db > 0 ? '+' : db < 0 ? '-' : ' ';
-  const displayStr = String(Math.round(abs * 10)).padStart(3, '0');
-  const digits = el.querySelectorAll('.flip-digit');
-  if (digits.length !== displayStr.length) _buildFlipCounter(containerId, displayStr.length);
-  el.querySelectorAll('.flip-digit').forEach((col, i) => {
-    const d = parseInt(displayStr[i], 10);
-    col.querySelector('.flip-digit-inner').style.transform = `translateY(${d * -28}px)`;
-  });
-  const sfx = el.querySelector('[data-role="suffix"]');
-  if (sfx) sfx.textContent = sign + 'dB';
-  // Pos/neg background theme
-  el.classList.remove('fc-pos', 'fc-neg');
-  if (db > 0) el.classList.add('fc-pos');
-  else if (db < 0) el.classList.add('fc-neg');
-}
-
-function _initFlipCounters() {
-  _buildFlipCounter('eq-f-100-flip',  3);
-  _buildFlipCounter('eq-f-1k-flip',   3);
-  _buildFlipCounter('eq-f-10k-flip',  3);
-  _buildFlipCounter('eq-g-100-flip',  3);
-  _buildFlipCounter('eq-g-1k-flip',   3);
-  _buildFlipCounter('eq-g-10k-flip',  3);
-  _setFlipValue('eq-f-100-flip',  100);
-  _setFlipValue('eq-f-1k-flip',   1000);
-  _setFlipValue('eq-f-10k-flip',  10000);
-  _setGainFlip('eq-g-100-flip',  0);
-  _setGainFlip('eq-g-1k-flip',   0);
-  _setGainFlip('eq-g-10k-flip',  0);
-}
-
-// ── Parametric EQ ────────────────────────────────────────────────────────────
 function fmtFreq(hz) {
-  return hz >= 1000 ? (hz / 1000).toFixed(hz % 1000 === 0 ? 0 : 1) + ' kHz' : hz + ' Hz';
+  return hz >= 1000 ? (hz / 1000).toFixed(hz % 1000 === 0 ? 0 : 1) + ' kHz' : Math.round(hz) + ' Hz';
 }
+const fmtDb = g => (g > 0 ? '+' : '') + g.toFixed(1) + ' dB';
+
 function updateEQ() {
   scheduleSave();
-  const bands = [
-    { filtVar: '_eq100', id: '100' },
-    { filtVar: '_eq1k',  id: '1k'  },
-    { filtVar: '_eq10k', id: '10k' },
-  ];
-  bands.forEach(({ filtVar, id }) => {
-    const fSlider = document.getElementById('eq-f-' + id);
-    const qSlider = document.getElementById('eq-q-' + id);
-    const gSlider = document.getElementById('eq-g-' + id);
-    const fVal    = parseFloat(fSlider.value);
-    const qVal    = parseFloat(qSlider.value);
-    const gVal    = parseFloat(gSlider.value);
-    // Update flip counters
-    _setFlipValue('eq-f-' + id + '-flip', fVal);
-    _setGainFlip('eq-g-' + id + '-flip', gVal);
-    // Sign indicator
-    const signEl = document.getElementById('eq-g-' + id + '-sign');
-    if (signEl) {
-      signEl.className = 'fxo-gain-sign ' + (gVal > 0 ? 'pos' : gVal < 0 ? 'neg' : 'zero');
-      signEl.textContent = gVal > 0 ? '+' : gVal < 0 ? '−' : '●';
-    }
-    // Update Q plain text
-    document.getElementById('eq-q-' + id + '-val').textContent = 'Q ' + qVal.toFixed(1);
-    // Apply to filter node if AudioContext is live
-    const node = filtVar === '_eq100' ? _eq100 : filtVar === '_eq1k' ? _eq1k : _eq10k;
-    if (node) {
-      node.frequency.value = fVal;
-      node.Q.value         = qVal;
-      node.gain.value      = gVal;
-    }
+  const nodes = { '100': _eq100, '1k': _eq1k, '10k': _eq10k };
+  EQ_BANDS.forEach(b => {
+    const s = eqState(b), node = nodes[b.id];
+    if (!node) return;
+    const now = _audioCtx.currentTime;
+    node.type = s.type;
+    node.frequency.setTargetAtTime(s.f, now, 0.015);
+    node.Q.setTargetAtTime(s.q, now, 0.015);   // ignored by shelf filters
+    node.gain.setTargetAtTime(s.g, now, 0.015);
   });
+  refreshEQUI();
 }
 
+function refreshEQUI() {
+  EQ_BANDS.forEach(b => {
+    const s = eqState(b);
+    const btn = document.querySelector('.eq-bandbtn[data-band="' + b.id + '"]');
+    btn.classList.toggle('sel', b.id === _eqSel);
+    btn.querySelector('span').textContent = fmtFreq(s.f) + ' · ' + fmtDb(s.g);
+  });
+  const b = EQ_BANDS.find(x => x.id === _eqSel), s = eqState(b);
+  const q = document.getElementById('eq-q');
+  const shelf = s.type !== 'peaking';
+  q.value = s.q;
+  q.disabled = shelf;
+  document.getElementById('eq-q-val').textContent = shelf ? '—' : s.q.toFixed(1);
+  const sb = document.getElementById('eq-shape-btn');
+  sb.disabled = !b.side;
+  sb.textContent = shelf ? 'SHELF' : 'BELL';
+  drawEQ();
+}
+
+// ── Graph geometry ──
+function _eqGeom() {
+  const c = document.getElementById('eq-graph');
+  const w = c.clientWidth, h = c.clientHeight;
+  const L = 8, R = w - 8, T = 18, B = h - 22;
+  const span = Math.log(EQ_FMAX / EQ_FMIN);
+  return {
+    c, w, h, L, R, T, B,
+    x: f => L + Math.log(f / EQ_FMIN) / span * (R - L),
+    f: x => EQ_FMIN * Math.exp((x - L) / (R - L) * span),
+    y: db => (T + B) / 2 - db / EQ_DB * (B - T) / 2
+  };
+}
+// Height 0..1 of a band's drawn line at a frequency (1 = at the band's gain level)
+function _eqShape(s, freq) {
+  let d = Math.log2(freq / s.f), half;
+  if (s.type === 'lowshelf')       { d = Math.max(0, d);  half = 2.4; }
+  else if (s.type === 'highshelf') { d = Math.max(0, -d); half = 2.4; }
+  else half = 2 * (2 / Math.LN2) * Math.asinh(1 / (2 * s.q));
+  return Math.max(0, 1 - (d / half) * (d / half));
+}
+// Real filter response in dB (same biquad formulas Web Audio uses)
+function _eqResponse(s, freq) {
+  const fs = _audioCtx ? _audioCtx.sampleRate : 48000;
+  const A = Math.pow(10, s.g / 40), w0 = 2 * Math.PI * s.f / fs, cs = Math.cos(w0), sn = Math.sin(w0);
+  let b0, b1, b2, a0, a1, a2;
+  if (s.type === 'peaking') {
+    const al = sn / (2 * s.q);
+    b0 = 1 + al * A; b1 = -2 * cs; b2 = 1 - al * A;
+    a0 = 1 + al / A; a1 = -2 * cs; a2 = 1 - al / A;
+  } else {
+    const k = 2 * Math.sqrt(A) * sn / Math.SQRT2, m = s.type === 'lowshelf' ? 1 : -1;
+    b0 = A * ((A + 1) - m * (A - 1) * cs + k);
+    b1 = m * 2 * A * ((A - 1) - m * (A + 1) * cs);
+    b2 = A * ((A + 1) - m * (A - 1) * cs - k);
+    a0 = (A + 1) + m * (A - 1) * cs + k;
+    a1 = -m * 2 * ((A - 1) + m * (A + 1) * cs);
+    a2 = (A + 1) + m * (A - 1) * cs - k;
+  }
+  const w = 2 * Math.PI * freq / fs, c1 = Math.cos(w), s1 = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w);
+  const num = Math.hypot(b0 + b1 * c1 + b2 * c2, b1 * s1 + b2 * s2);
+  const den = Math.hypot(a0 + a1 * c1 + a2 * c2, a1 * s1 + a2 * s2);
+  return 20 * Math.log10(num / den);
+}
+
+function drawEQ() {
+  const G = _eqGeom();
+  if (!G.w || !G.h) return;
+  const dpr = window.devicePixelRatio || 1;
+  if (G.c.width !== Math.round(G.w * dpr) || G.c.height !== Math.round(G.h * dpr)) {
+    G.c.width = Math.round(G.w * dpr); G.c.height = Math.round(G.h * dpr);
+  }
+  const ctx = G.c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, G.w, G.h);
+
+  // grid
+  ctx.font = "12px 'Share Tech Mono', monospace";
+  ctx.lineWidth = 1;
+  [12, 0, -12].forEach(db => {
+    ctx.strokeStyle = db === 0 ? 'rgba(0,0,0,0.35)' : 'rgba(0,0,0,0.1)';
+    ctx.setLineDash(db === 0 ? [5, 4] : []);
+    ctx.beginPath(); ctx.moveTo(G.L, G.y(db)); ctx.lineTo(G.R, G.y(db)); ctx.stroke();
+    ctx.fillStyle = '#8a7060'; ctx.textAlign = 'left';
+    ctx.fillText((db > 0 ? '+' : '') + db, G.L + 2, G.y(db) - 3);
+  });
+  ctx.setLineDash([]);
+  [[100, '100'], [1000, '1k'], [10000, '']].forEach(([f, label]) => {
+    ctx.strokeStyle = 'rgba(0,0,0,0.1)';
+    ctx.beginPath(); ctx.moveTo(G.x(f), G.T); ctx.lineTo(G.x(f), G.B); ctx.stroke();
+    ctx.fillStyle = '#8a7060'; ctx.textAlign = 'center';
+    ctx.fillText(label, G.x(f), G.h - 7);
+  });
+  ctx.fillStyle = '#2a1a08';
+  ctx.textAlign = 'left';  ctx.fillText('20Hz', G.L, G.h - 7);
+  ctx.textAlign = 'right'; ctx.fillText('20,000Hz', G.R, G.h - 7);
+  ctx.strokeStyle = '#2a1a08'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(G.L, G.T - 8); ctx.lineTo(G.L, G.B); ctx.lineTo(G.R, G.B); ctx.stroke();
+
+  // band lines — selected one drawn last (on top)
+  const order = EQ_BANDS.slice().sort((a, b) => (a.id === _eqSel) - (b.id === _eqSel));
+  order.forEach(b => {
+    const s = eqState(b), top = G.y(s.g), sel = b.id === _eqSel;
+    ctx.beginPath();
+    let on = false;
+    for (let px = G.L; px <= G.R; px += 1) {
+      const v = _eqShape(s, G.f(px)), py = G.B - v * (G.B - top);
+      if (v <= 0 || G.B - top < 0.5) { on = false; continue; }
+      if (on) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+      on = true;
+    }
+    // at -18 dB the line lies along the floor
+    if (G.B - top < 0.5) { ctx.moveTo(G.x(s.f) - 30, G.B); ctx.lineTo(G.x(s.f) + 30, G.B); }
+    ctx.strokeStyle = b.color; ctx.lineWidth = sel ? 4 : 2.5; ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // arrow from floor to level, like the drawing
+    const hx = G.x(s.f);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(hx, G.B - 3); ctx.lineTo(hx, top);
+    ctx.moveTo(hx - 5, G.B - 11); ctx.lineTo(hx, G.B - 3); ctx.lineTo(hx + 5, G.B - 11);
+    ctx.stroke();
+
+    // grab handle
+    ctx.beginPath(); ctx.arc(hx, top, sel ? 13 : 10, 0, Math.PI * 2);
+    ctx.fillStyle = sel ? b.color : '#fffff6'; ctx.fill();
+    ctx.lineWidth = 3; ctx.stroke();
+
+    ctx.fillStyle = b.color; ctx.textAlign = 'center';
+    ctx.font = "900 14px 'DM Sans', sans-serif";
+    const half = ctx.measureText(b.name).width / 2;
+    ctx.fillText(b.name, Math.min(G.R - half, Math.max(G.L + half + 4, hx)), top - 17 < 12 ? top + 29 : top - 17);
+  });
+
+  // combined result
+  const states = EQ_BANDS.map(eqState);
+  ctx.beginPath();
+  for (let px = G.L; px <= G.R; px += 2) {
+    const f = G.f(px);
+    const db = states.reduce((sum, s) => sum + _eqResponse(s, f), 0);
+    const py = Math.max(2, Math.min(G.B, G.y(db)));
+    if (px === G.L) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.strokeStyle = 'rgba(42,26,8,0.75)'; ctx.lineWidth = 1.5; ctx.stroke();
+}
+
+// ── Dragging ──
+(function () {
+  const c = document.getElementById('eq-graph');
+  let drag = null, lastTap = { id: null, t: 0 };
+
+  function pos(e) {
+    const r = c.getBoundingClientRect();
+    return { x: e.clientX - r.left - c.clientLeft, y: e.clientY - r.top - c.clientTop };
+  }
+  // Pick the band whose handle is under the finger, else the nearest line
+  function pick(p) {
+    const G = _eqGeom();
+    const list = EQ_BANDS.map(b => {
+      const s = eqState(b), top = G.y(s.g);
+      const handle = Math.hypot(p.x - G.x(s.f), p.y - top);
+      const v = _eqShape(s, G.f(p.x));
+      const line = v > 0 ? Math.abs(p.y - (G.B - v * (G.B - top))) : Infinity;
+      return { b, handle, line };
+    });
+    const h = list.slice().sort((a, b) => a.handle - b.handle)[0];
+    if (h.handle < 32) return h.b;
+    const l = list.slice().sort((a, b) => a.line - b.line)[0];
+    return l.line < 28 ? l.b : null;
+  }
+
+  c.addEventListener('pointerdown', e => {
+    if (drag) return;
+    const p = pos(e), b = pick(p);
+    if (!b) return;
+    e.preventDefault();
+    _eqSel = b.id;
+    const G = _eqGeom(), s = eqState(b), now = Date.now();
+    const handleDist = Math.hypot(p.x - G.x(s.f), p.y - G.y(s.g));
+    // double-tap a handle = flat
+    if (lastTap.id === b.id && now - lastTap.t < 350 && handleDist < 32) {
+      _eqEl('g', b.id).value = 0; lastTap.t = 0; updateEQ(); return;
+    }
+    lastTap = { id: b.id, t: now };
+    // keep the offset so the line doesn't jump to the finger
+    drag = { b, pid: e.pointerId, sx: p.x, sy: p.y, dx: G.x(s.f) - p.x, dy: G.y(s.g) - p.y, moved: false };
+    try { c.setPointerCapture(e.pointerId); } catch (err) {}
+    refreshEQUI();
+  });
+  c.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.pid) return;
+    const p = pos(e);
+    if (!drag.moved && Math.hypot(p.x - drag.sx, p.y - drag.sy) < 4) return;
+    drag.moved = true; lastTap.t = 0;
+    const G = _eqGeom(), mid = G.y(0);
+    let db = (mid - (p.y + drag.dy)) / (mid - G.T) * EQ_DB;
+    if (Math.abs(db) < 0.8) db = 0;           // small detent at flat
+    _eqEl('f', drag.b.id).value = G.f(p.x + drag.dx);   // inputs clamp to each band's range
+    _eqEl('g', drag.b.id).value = db;
+    updateEQ();
+  });
+  const end = e => { if (drag && e.pointerId === drag.pid) drag = null; };
+  c.addEventListener('pointerup', end);
+  c.addEventListener('pointercancel', end);
+
+  document.querySelectorAll('.eq-bandbtn').forEach(btn =>
+    btn.addEventListener('click', () => { _eqSel = btn.dataset.band; refreshEQUI(); }));
+  document.getElementById('eq-q').addEventListener('input', e => {
+    _eqEl('q', _eqSel).value = e.target.value; updateEQ();
+  });
+  document.getElementById('eq-shape-btn').addEventListener('click', () => {
+    const el = _eqEl('s', _eqSel);
+    if (!el) return;
+    el.value = el.value === 'shelf' ? 'bell' : 'shelf';
+    updateEQ();
+  });
+  window.addEventListener('resize', drawEQ);
+})();
+
 function resetEQ() {
-  [['100', 20, 500, 100], ['1k', 200, 5000, 1000], ['10k', 2000, 20000, 10000]].forEach(([id, , , fDefault]) => {
-    document.getElementById('eq-f-' + id).value = fDefault;
-    document.getElementById('eq-q-' + id).value = 1.4;
-    document.getElementById('eq-g-' + id).value = 0;
+  EQ_BANDS.forEach(b => {
+    _eqEl('f', b.id).value = b.def;
+    _eqEl('q', b.id).value = 1.4;
+    _eqEl('g', b.id).value = 0;
+    const s = _eqEl('s', b.id); if (s) s.value = 'shelf';
   });
   updateEQ();
   showNotif('EQ RESET TO FLAT');
@@ -1534,6 +1543,7 @@ function updateReverb() {
 // ── FX overlay open / close ───────────────────────────────────────────────
 function openFX() {
   document.getElementById('fx-overlay').classList.add('open');
+  refreshEQUI();
 }
 function closeFX() {
   document.getElementById('fx-overlay').classList.remove('open');
@@ -2403,7 +2413,7 @@ document.getElementById('shuffle-btn').classList.add('active');
 //   non-use, but Home Screen apps are exempt.
 const DB_NAME = 'goloco_set', DB_STORE = 'files';
 const SETTINGS_KEY = 'gl_settings';
-const _SLIDER_IDS = ['eq-f-100','eq-q-100','eq-g-100','eq-f-1k','eq-q-1k','eq-g-1k','eq-f-10k','eq-q-10k','eq-g-10k','rv-size','rv-wet','rv-delay','rv-fb'];
+const _SLIDER_IDS = ['eq-f-100','eq-q-100','eq-g-100','eq-f-1k','eq-q-1k','eq-g-1k','eq-f-10k','eq-q-10k','eq-g-10k','eq-s-100','eq-s-10k','rv-size','rv-wet','rv-delay','rv-fb'];
 let _dbPromise = null, _dbQueue = Promise.resolve(), _dbOK = true;
 let _restoreDone = false, _pendingRestore = null, _needLyrics = false;
 
