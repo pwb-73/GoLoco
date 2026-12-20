@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Colorize REV6</title>
+<style>
+  :root { --bg:#14161a; --panel:#1e2127; --line:#2d323b; --text:#e8eaed; --dim:#9aa0aa; --accent:#e0a040; --ok:#6cc070; --bad:#e06a5a; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--text); font:16px/1.4 -apple-system,system-ui,sans-serif; -webkit-text-size-adjust:100%; }
+  .wrap { max-width:980px; margin:0 auto; padding:14px 14px 60px; }
+  h1 { font-size:20px; margin:4px 0 2px; }
+  h1 span { color:var(--accent); font-weight:600; }
+  .sub { color:var(--dim); font-size:13px; margin-bottom:12px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:12px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  button, .btn { appearance:none; border:1px solid var(--line); background:#2a2f38; color:var(--text); font-size:16px; padding:12px 18px; border-radius:10px; min-height:46px; cursor:pointer; }
+  button.primary, .btn.primary { background:var(--accent); color:#1a1306; border-color:var(--accent); font-weight:600; }
+  button:disabled { opacity:.45; }
+  input[type=file] { display:none; }
+  label { color:var(--dim); font-size:13px; }
+  select, input[type=text] { background:#12151a; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px; font-size:15px; }
+  input[type=text] { width:100%; }
+  input[type=range] { width:100%; min-height:34px; }
+  .status { font-size:14px; padding:10px 12px; border-radius:10px; background:#12151a; border:1px solid var(--line); white-space:pre-wrap; word-break:break-word; }
+  .status.ok { border-color:var(--ok); } .status.bad { border-color:var(--bad); color:#ffd0c8; }
+  .bar { height:8px; background:#12151a; border-radius:5px; overflow:hidden; margin-top:8px; display:none; }
+  .bar i { display:block; height:100%; width:0; background:var(--accent); }
+  .cmp { position:relative; background:#000; border-radius:10px; overflow:hidden; touch-action:pan-y; }
+  .cmp canvas { width:100%; height:auto; display:block; }
+  #after { position:absolute; left:0; top:0; clip-path: inset(0 0 0 var(--x,50%)); }
+  .tag { position:absolute; top:8px; font-size:12px; background:rgba(0,0,0,.55); padding:3px 8px; border-radius:6px; pointer-events:none; }
+  .tag.l { left:8px; } .tag.r { right:8px; }
+  .tag.br { right:8px; top:auto; bottom:8px; }
+  .thumbs { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin:12px 0 4px; }
+  .thumb { padding:0; overflow:hidden; border-radius:10px; border:2px solid var(--line); background:#000; min-height:0; text-align:left; }
+  .thumb img { display:block; width:100%; height:120px; object-fit:contain; background:#000; }
+  .thumb span { display:block; font-size:11px; padding:5px 7px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:var(--panel); }
+  .thumb.adj { border-color:var(--accent); }
+  .vbar { display:none; }
+  #resultPanel.viewer { position:fixed; left:0; top:0; right:0; bottom:0; z-index:50; margin:0; border-radius:0; border:0; overflow:auto; background:var(--bg); padding:12px 14px calc(24px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling:touch; }
+  .viewer .vbar { display:flex; gap:10px; align-items:center; margin-bottom:10px; position:sticky; top:-12px; background:var(--bg); padding:10px 0; z-index:2; }
+  .viewer #btnRun2 { display:none; }
+  #batchList { white-space:pre-wrap; max-height:200px; overflow:auto; margin:8px 0; font-size:13px; }
+  details summary { cursor:pointer; color:var(--dim); font-size:14px; padding:6px 0; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:560px){ .grid { grid-template-columns:1fr; } }
+  .small { font-size:12px; color:var(--dim); }
+  #raw { max-width:256px; border-radius:6px; margin-top:6px; display:none; image-rendering:pixelated; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Colorize <span>REV6</span></h1>
+  <div class="sub">DeOldify (quantized ONNX) running entirely in Safari. Nothing is uploaded; the model (about 64 MB) downloads once and is cached.</div>
+
+  <div class="panel">
+    <div class="row">
+      <button id="btnModel" class="primary">1. Load model</button>
+      <label class="btn" id="lblPhoto" for="photo">2. Choose photo(s)</label>
+      <input id="photo" type="file" accept="image/*" multiple>
+      <button id="btnRun" disabled>3. Colorize</button>
+    </div>
+    <div class="bar" id="bar"><i id="barFill"></i></div>
+    <div class="status" id="status" style="margin-top:10px">Ready. Tap “Load model” to start.</div>
+  </div>
+
+  <div class="panel hidden" id="batchPanel">
+    <div class="row"><b id="batchTitle"></b></div>
+    <div class="small">Photos are processed one after another using the settings below, then offered together for saving.</div>
+    <div class="grid" style="margin-top:8px">
+      <div>
+        <label>Color strength: <b id="strValB">100</b>%</label>
+        <input id="strengthB" type="range" min="0" max="300" value="100">
+      </div>
+      <div>
+        <label>Warmth: <b id="warmValB">0</b></label>
+        <input id="warmthB" type="range" min="-50" max="50" value="0">
+      </div>
+      <div>
+        <label>Sharpen: <b id="shValB">0</b>%</label>
+        <input id="sharpenB" type="range" min="0" max="200" value="0">
+      </div>
+      <div class="row">
+        <label>Format</label>
+        <select id="fmtB"><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option></select>
+      </div>
+    </div>
+    <div id="batchList"></div>
+    <div class="row">
+      <button id="btnBatch" class="primary">Colorize all</button>
+      <button id="btnBatchStop" disabled>Stop</button>
+      <button id="btnBatchSave" disabled>Save all (share sheet)</button>
+      <button id="btnBatchZip" disabled>Download ZIP</button>
+    </div>
+    <div class="small" id="galleryHint" style="display:none;margin-top:10px">Tap a thumbnail to enlarge it and adjust its color strength. An orange outline means you adjusted that one.</div>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+
+  <div class="panel hidden" id="resultPanel">
+    <div class="vbar" id="vbar">
+      <button id="vBack" class="primary">← Thumbnails</button>
+      <button id="vPrev" aria-label="Previous photo">‹</button>
+      <button id="vNext" aria-label="Next photo">›</button>
+      <span id="vName" class="small"></span>
+    </div>
+    <div class="cmp" id="cmp">
+      <canvas id="before"></canvas>
+      <canvas id="after"></canvas>
+      <span class="tag l">Original</span><span class="tag r">Colorized</span><span class="tag br" id="sizeTag"></span>
+    </div>
+    <input id="split" type="range" min="0" max="100" value="50" aria-label="Before and after">
+    <div class="grid">
+      <div>
+        <label>Color strength: <b id="strVal">100</b>%</label>
+        <input id="strength" type="range" min="0" max="300" value="100">
+      </div>
+      <div>
+        <label>Warmth (− bluer, + browner): <b id="warmVal">0</b></label>
+        <input id="warmth" type="range" min="-50" max="50" value="0">
+      </div>
+      <div>
+        <label>Sharpen: <b id="shVal">0</b>%</label>
+        <input id="sharpen" type="range" min="0" max="200" value="0">
+      </div>
+      <div class="row" style="justify-content:flex-end">
+        <select id="fmt"><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option></select>
+        <button id="btnRun2">Colorize again</button>
+        <button id="btnSave" class="primary">Save / Share</button>
+      </div>
+    </div>
+    <div class="small">The three sliders re-apply instantly without re-running the model. Sharpening affects brightness only (no color fringes) and cannot add detail that is not in the photo. “Save / Share” opens the iPad share sheet: choose “Save Image”.</div>
+    <details>
+      <summary>Raw model output (for diagnosing odd colors)</summary>
+      <canvas id="raw"></canvas>
+    </details>
+  </div>
+
+  <div class="panel">
+    <details>
+      <summary>Settings</summary>
+      <div class="grid" style="margin-top:8px">
+        <div>
+          <label>Max size of saved image (long side)</label><br>
+          <select id="maxside"><option value="2048">2048 px</option><option value="3000" selected>3000 px</option><option value="4096">4096 px</option></select>
+        </div>
+        <div>
+          <label>Runtime version (reload page to change after loading)</label><br>
+          <select id="ortver"><option value="1.18.0" selected>1.18.0 (older)</option><option value="1.22.0">1.22.0</option><option value="1.31.1">1.31.1 (latest)</option></select>
+        </div>
+        <div>
+          <label>Model input scaling</label><br>
+          <select id="norm"><option value="raw255" selected>0–255 (this model)</option><option value="unit">0–1</option><option value="imagenet">ImageNet mean/std</option></select>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <label>Model URL</label>
+        <input type="text" id="modelUrl" value="https://raw.githubusercontent.com/linmingren/openmodels/main/models/deoldify/deoldify.quant.onnx">
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label class="btn" for="modelFile">Use a model file from this iPad…</label>
+        <input id="modelFile" type="file" accept=".onnx">
+        <button id="btnClear">Clear cached model</button>
+      </div>
+      <div class="small" style="margin-top:6px">If the download fails, save the .onnx file to Files from the model URL, then use “Use a model file from this iPad”.</div>
+    </details>
+  </div>
+
+  <div class="panel">
+    <details open>
+      <summary>Device check</summary>
+      <div class="status" id="device" style="margin-top:6px"></div>
+    </details>
+  </div>
+</div>
+
+<script>
+'use strict';
+const REV = 'REV6';
+const CACHE_NAME = 'colorize-models-v1';
+const $ = id => document.getElementById(id);
+const IMAGENET_MEAN = [0.485, 0.456, 0.406], IMAGENET_STD = [0.229, 0.224, 0.225];
+
+// <PURE>
+// Convert a small colorized RGB image (RGBA bytes) already scaled to full size into Cb/Cr planes (centered at 0).
+function extractChroma(rgba, n, cb, cr) {
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    const r = rgba[p], g = rgba[p + 1], b = rgba[p + 2];
+    cb[i] = Math.max(-127, Math.min(127, Math.round(-0.168736 * r - 0.331264 * g + 0.5 * b)));
+    cr[i] = Math.max(-127, Math.min(127, Math.round(0.5 * r - 0.418688 * g - 0.081312 * b)));
+  }
+}
+// Combine original luminance with the model's chroma.
+// s = color strength (1 = as produced), Yb = blurred luminance + amt = sharpen amount (unsharp mask on brightness only),
+// warm = warmth (-50..50): shifts chroma away from blue / toward orange, weighted toward the midtones.
+function mergeYCC(Y, cb, cr, out, n, s, Yb, amt, warm) {
+  const wcb = -0.5 * (warm || 0), wcr = 0.5 * (warm || 0);
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    let y = Y[i];
+    if (amt) y += amt * (y - Yb[i]);
+    let u = cb[i] * s, v = cr[i] * s;
+    if (warm) {
+      let m = 1 - Math.pow(Math.abs(y / 127.5 - 1), 2); if (m < 0.2) m = 0.2;
+      u += wcb * m; v += wcr * m;
+    }
+    const r = y + 1.402 * v, g = y - 0.344136 * u - 0.714136 * v, b = y + 1.772 * u;
+    out[p] = r < 0 ? 0 : r > 255 ? 255 : r;
+    out[p + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+    out[p + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+    out[p + 3] = 255;
+  }
+}
+// Fast approximate Gaussian blur of an 8-bit plane (two box-blur iterations, edges replicated).
+function boxPass(src, dst, w, h, r, horizontal) {
+  const len = horizontal ? w : h, lines = horizontal ? h : w;
+  const stride = horizontal ? 1 : w, lineStride = horizontal ? w : 1, inv = 1 / (2 * r + 1);
+  for (let l = 0; l < lines; l++) {
+    const base = l * lineStride; let sum = 0;
+    for (let k = -r; k <= r; k++) sum += src[base + Math.min(len - 1, Math.max(0, k)) * stride];
+    for (let i = 0; i < len; i++) {
+      dst[base + i * stride] = sum * inv;
+      sum += src[base + Math.min(len - 1, i + r + 1) * stride] - src[base + Math.max(0, i - r) * stride];
+    }
+  }
+}
+function blurY(Y, w, h, r) {
+  let a = new Float32Array(Y.length), b = new Float32Array(Y.length);
+  for (let i = 0; i < Y.length; i++) a[i] = Y[i];
+  for (let it = 0; it < 2; it++) { boxPass(a, b, w, h, r, true); boxPass(b, a, w, h, r, false); }
+  const out = new Uint8ClampedArray(Y.length);
+  for (let i = 0; i < Y.length; i++) out[i] = a[i];
+  return out;
+}
+// Turn the raw model output tensor data into 8-bit RGBA. Handles 0-1, 0-255 and ImageNet-normalized ranges.
+function tensorToRGBA(data, w, h, fixedScale) {
+  const plane = w * h;
+  let min = Infinity, max = -Infinity;
+  for (let i = 0; i < data.length; i++) { const v = data[i]; if (v < min) min = v; if (v > max) max = v; }
+  const denorm = fixedScale ? false : min < -0.2;
+  const scale = fixedScale ? fixedScale : (denorm ? (max <= 3 ? 255 : 1) : (max <= 1.5 ? 255 : 1));
+  const rgba = new Uint8ClampedArray(plane * 4);
+  for (let i = 0; i < plane; i++) {
+    for (let c = 0; c < 3; c++) {
+      let v = data[c * plane + i];
+      if (denorm) v = v * IMAGENET_STD[c] + IMAGENET_MEAN[c];
+      rgba[i * 4 + c] = v * scale;
+    }
+    rgba[i * 4 + 3] = 255;
+  }
+  return { rgba, min, max, denorm };
+}
+// </PURE>
+
+// <ZIP>
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(buf) { let c = 0xFFFFFFFF; for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+// Store-only ZIP (JPEG/PNG are already compressed). entries: [{name, blob}]
+async function makeZip(entries) {
+  const parts = [], central = [], enc = new TextEncoder(); let offset = 0;
+  for (const e of entries) {
+    const data = new Uint8Array(await e.blob.arrayBuffer());
+    const crc = crc32(data), nameB = enc.encode(e.name);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true); lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true);
+    lh.setUint16(26, nameB.length, true); lh.setUint16(28, 0, true);
+    parts.push(lh.buffer, nameB, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0x21, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true);
+    ch.setUint16(28, nameB.length, true); ch.setUint32(42, offset, true);
+    central.push(ch.buffer, nameB);
+    offset += 30 + nameB.length + data.length;
+  }
+  let cdSize = 0; for (const c of central) cdSize += c.byteLength;
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
+}
+// </ZIP>
+
+// ---------- state ----------
+let ortLoadedVer = null, session = null, modelBytesHold = null;
+let srcName = 'photo', W = 0, H = 0, Ys = null, cbPlane = null, crPlane = null, outImg = null, srcCanvas = null;
+let chromaReady = false, busy = false, Yblur = null;
+let batchItems = [], batchStop = false, batchRunning = false, viewIdx = -1, batchDefault = { strength: 100, warmth: 0, sharpen: 0 };
+
+// ---------- ui helpers ----------
+function setStatus(msg, cls) { const s = $('status'); s.textContent = msg; s.className = 'status' + (cls ? ' ' + cls : ''); }
+function setProgress(f) { const b = $('bar'); if (f == null) { b.style.display = 'none'; return; } b.style.display = 'block'; $('barFill').style.width = Math.round(f * 100) + '%'; }
+function stage(name) { try { localStorage.setItem('colorize_stage', name + ' @ ' + new Date().toLocaleTimeString()); } catch (e) {} }
+const tick = () => new Promise(r => setTimeout(r, 40));
+const mb = n => (n / 1048576).toFixed(1) + ' MB';
+
+function showError(e, where) {
+  console.error(e);
+  const msg = (e && e.message) ? e.message : String(e);
+  setStatus('Problem' + (where ? ' (' + where + ')' : '') + ':\n' + msg, 'bad');
+  if (viewIdx >= 0) $('vName').textContent = 'Problem: ' + msg.split('\n')[0];
+  setProgress(null); busy = false; refreshButtons();
+}
+window.addEventListener('error', e => showError(e.error || e.message, 'unexpected'));
+window.addEventListener('unhandledrejection', e => showError(e.reason, 'unexpected'));
+
+function refreshButtons() {
+  $('btnModel').disabled = busy;
+  $('btnRun').disabled = busy || !session || !Ys;
+  $('btnRun2').disabled = busy || !session || !Ys;
+  $('btnBatch').disabled = busy || !session || !batchItems.length;
+  $('btnBatchStop').disabled = !batchRunning;
+  const have = batchItems.some(x => x.blob);
+  $('btnBatchSave').disabled = busy || !have;
+  $('btnBatchZip').disabled = busy || !have;
+}
+
+// ---------- device check ----------
+(function deviceCheck() {
+  const ua = navigator.userAgent;
+  const ver = (ua.match(/Version\/([\d.]+)/) || [])[1] || 'unknown';
+  const ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const lines = [
+    'Device looks like: ' + (ipad ? 'iPad (or iPad-mode Safari)' : 'not an iPad'),
+    'Safari version token: ' + ver + ' (iPadOS 26 reports a frozen number here)',
+    'WebGPU present: ' + (navigator.gpu ? 'yes (suggests iPadOS 26 or later)' : 'no'),
+    'Cores reported: ' + (navigator.hardwareConcurrency || '?'),
+    'Threads allowed (crossOriginIsolated): ' + (window.crossOriginIsolated ? 'yes' : 'no (single thread, expected)'),
+    'Model cache available: ' + ('caches' in window ? 'yes' : 'no')
+  ];
+  $('device').textContent = lines.join('\n');
+  let last = null; try { last = localStorage.getItem('colorize_stage'); } catch (e) {}
+  if (last && !/^(done|idle)/.test(last)) {
+    setStatus('Last time this page stopped while: ' + last + '\nSafari probably ran out of memory and reloaded it. Try a smaller “Max size”, or the 1.18.0 runtime.', 'bad');
+  }
+})();
+
+// ---------- runtime + model ----------
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src));
+    document.head.appendChild(s);
+  });
+}
+async function ensureOrt() {
+  const v = $('ortver').value;
+  if (window.ort) {
+    if (ortLoadedVer !== v) throw new Error('Runtime ' + ortLoadedVer + ' is already loaded. Reload the page to switch to ' + v + '.');
+    return;
+  }
+  stage('loading runtime');
+  setStatus('Loading runtime ' + v + '…');
+  const base = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@' + v + '/dist/';
+  await loadScript(base + 'ort.wasm.min.js');
+  ort.env.wasm.wasmPaths = base;
+  ort.env.wasm.numThreads = 1;
+  ort.env.wasm.proxy = false;
+  ortLoadedVer = v;
+}
+
+async function downloadModel(url) {
+  const cache = ('caches' in window) ? await caches.open(CACHE_NAME).catch(() => null) : null;
+  if (cache) {
+    const hit = await cache.match(url);
+    if (hit) {
+      setStatus('Reading model from cache…');
+      const buf = await hit.arrayBuffer();
+      if (buf.byteLength > 5 * 1048576) return new Uint8Array(buf);
+      await cache.delete(url);
+    }
+  }
+  stage('downloading model');
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error('Download failed: HTTP ' + resp.status + '. Try “Use a model file from this iPad” in Settings.');
+  const total = +resp.headers.get('content-length') || 0;
+  const reader = resp.body.getReader();
+  const chunks = []; let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); got += value.length;
+    setProgress(total ? got / total : null);
+    setStatus('Downloading model… ' + mb(got) + (total ? ' of ' + mb(total) : ''));
+  }
+  if (got < 5 * 1048576) throw new Error('Downloaded file is only ' + mb(got) + ', which is too small to be the model.');
+  const bytes = new Uint8Array(got);
+  let off = 0; for (const c of chunks) { bytes.set(c, off); off += c.length; }
+  chunks.length = 0;
+  if (cache) { try { await cache.put(url, new Response(bytes.slice(), { headers: { 'Content-Type': 'application/octet-stream' } })); } catch (e) { console.warn('cache put failed', e); } }
+  return bytes;
+}
+
+async function makeSession(bytes) {
+  stage('creating session');
+  setProgress(null);
+  setStatus('Starting model (this can take a little while)…');
+  await tick();
+  session = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] });
+}
+
+$('btnModel').addEventListener('click', async () => {
+  if (busy) return;
+  busy = true; refreshButtons();
+  try {
+    await ensureOrt();
+    const bytes = await downloadModel($('modelUrl').value.trim());
+    await makeSession(bytes);
+    stage('idle');
+    setProgress(null);
+    setStatus('Model ready (runtime ' + ortLoadedVer + ').\nInputs: ' + session.inputNames.join(', ') + '   Outputs: ' + session.outputNames.join(', ') + '\nNow choose a photo.', 'ok');
+  } catch (e) { showError(e, 'loading model'); }
+  busy = false; refreshButtons();
+});
+
+$('modelFile').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; if (!f || busy) return;
+  busy = true; refreshButtons();
+  try {
+    await ensureOrt();
+    stage('reading model file');
+    setStatus('Reading ' + f.name + '…');
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    await makeSession(bytes);
+    stage('idle');
+    setStatus('Model ready from file ' + f.name + ' (runtime ' + ortLoadedVer + ').\nNow choose a photo.', 'ok');
+  } catch (e) { showError(e, 'loading model file'); }
+  busy = false; refreshButtons();
+});
+
+$('btnClear').addEventListener('click', async () => {
+  try { await caches.delete(CACHE_NAME); setStatus('Cached model cleared.'); } catch (e) { showError(e); }
+});
+
+// ---------- photo ----------
+const fmtSize = n => n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+
+async function loadPhotoFile(f, quiet) {
+  stage('reading photo');
+  if (!quiet) { setStatus('Reading photo…'); await tick(); }
+  srcName = f.name.replace(/\.[^.]+$/, '') || 'photo';
+  const url = URL.createObjectURL(f);
+  let nw, nh, sc;
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const maxSide = +$('maxside').value;
+    nw = img.naturalWidth; nh = img.naturalHeight;
+    sc = Math.min(1, maxSide / Math.max(nw, nh));
+    W = Math.max(1, Math.round(nw * sc)); H = Math.max(1, Math.round(nh * sc));
+    srcCanvas = $('before'); srcCanvas.width = W; srcCanvas.height = H;
+    const sctx = srcCanvas.getContext('2d', { willReadFrequently: true });
+    sctx.imageSmoothingQuality = 'high';
+    sctx.drawImage(img, 0, 0, W, H);
+  } finally { URL.revokeObjectURL(url); }
+  const px = srcCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+  Ys = new Uint8ClampedArray(W * H);
+  for (let i = 0, p = 0; i < Ys.length; i++, p += 4) Ys[i] = 0.299 * px[p] + 0.587 * px[p + 1] + 0.114 * px[p + 2];
+  chromaReady = false; cbPlane = crPlane = null; outImg = null; Yblur = null;
+  $('after').width = W; $('after').height = H;
+  $('after').getContext('2d').clearRect(0, 0, W, H);
+  $('sizeTag').textContent = 'Original file: ' + fmtSize(f.size) + ' · ' + nw + '×' + nh;
+  $('resultPanel').classList.remove('hidden');
+  stage('idle');
+  if (!quiet) setStatus('Photo loaded: ' + nw + '×' + nh + ', ' + fmtSize(f.size) + (sc < 1 ? ' (working at ' + W + '×' + H + ')' : '') + '\n' + (session ? 'Tap “Colorize”.' : 'Now tap “Load model”.'), 'ok');
+}
+
+function renderBatch() {
+  $('batchTitle').textContent = batchItems.length + ' photos selected';
+  $('batchList').textContent = batchItems.map((it, i) => (i + 1) + '. ' + it.file.name + ' (' + fmtSize(it.file.size) + ') — ' + it.state).join('\n');
+}
+
+$('photo').addEventListener('change', async ev => {
+  const files = Array.from(ev.target.files || []);
+  ev.target.value = '';
+  if (!files.length || busy) return;
+  if (files.length === 1) {
+    batchItems = [];
+    $('batchPanel').classList.add('hidden'); renderGallery();
+    busy = true; refreshButtons();
+    try { await loadPhotoFile(files[0], false); }
+    catch (e) { showError(e, 'reading photo'); }
+    busy = false; refreshButtons();
+    return;
+  }
+  files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  batchItems = files.map(f => ({ file: f, state: 'waiting', raw: null, strength: 100, warmth: 0, sharpen: 0, thumb: '', blob: null, type: '', name: '', adjusted: false }));
+  renderBatch(); renderGallery();
+  $('batchPanel').classList.remove('hidden');
+  setStatus(files.length + ' photos selected.\n' + (session ? 'Tap “Colorize all” in the Batch box.' : 'Tap “Load model” first, then “Colorize all”.'), 'ok');
+  refreshButtons();
+});
+
+// ---------- colorize ----------
+async function runModelOnce(S) {
+  const norm = $('norm').value;
+  const sm = document.createElement('canvas'); sm.width = S; sm.height = S;
+  const ctx = sm.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(srcCanvas, 0, 0, S, S);
+  const px = ctx.getImageData(0, 0, S, S).data;
+  const plane = S * S, data = new Float32Array(3 * plane);
+  for (let i = 0, p = 0; i < plane; i++, p += 4) {
+    const y = (0.299 * px[p] + 0.587 * px[p + 1] + 0.114 * px[p + 2]) / 255;
+    for (let c = 0; c < 3; c++) data[c * plane + i] = norm === 'imagenet' ? (y - IMAGENET_MEAN[c]) / IMAGENET_STD[c] : (norm === 'raw255' ? y * 255 : y);
+  }
+  const feeds = {};
+  feeds[session.inputNames[0]] = new ort.Tensor('float32', data, [1, 3, S, S]);
+  const res = await session.run(feeds);
+  const t = res[session.outputNames[0]];
+  const d = t.dims;
+  const oh = d[d.length - 2], ow = d[d.length - 1];
+  if (!(d.length === 4 || d.length === 3) || d[d.length - 3] !== 3) throw new Error('Unexpected model output shape: [' + d.join(', ') + ']');
+  return { out: tensorToRGBA(t.data, ow, oh, norm === 'raw255' ? 1 : 0), ow, oh };
+}
+
+// Turn a small model output (RGBA at model size) into full-size chroma planes for the loaded photo.
+async function applyRawToCurrent(raw, quiet) {
+  const rc = $('raw'); rc.width = raw.ow; rc.height = raw.oh; rc.style.display = 'block';
+  rc.getContext('2d').putImageData(new ImageData(raw.rgba, raw.ow, raw.oh), 0, 0);
+  stage('merging');
+  if (!quiet) { setStatus('Merging color with your full-resolution photo…'); await tick(); }
+  const big = document.createElement('canvas'); big.width = W; big.height = H;
+  const bctx = big.getContext('2d', { willReadFrequently: true });
+  bctx.imageSmoothingEnabled = true; bctx.imageSmoothingQuality = 'high';
+  bctx.drawImage(rc, 0, 0, W, H);
+  const bd = bctx.getImageData(0, 0, W, H).data;
+  cbPlane = new Int8Array(W * H); crPlane = new Int8Array(W * H);
+  extractChroma(bd, W * H, cbPlane, crPlane);
+  outImg = new ImageData(W, H);
+  chromaReady = true;
+  applyStrength();
+}
+
+// Runs the model on the currently loaded photo and fills the result canvas.
+async function colorizeCurrent(quiet) {
+  stage('running model');
+  const { out, ow, oh } = await runModelOnce(256);
+  const raw = { rgba: out.rgba, ow, oh };
+  await applyRawToCurrent(raw, quiet);
+  stage('done');
+  return { out, raw };
+}
+
+$('btnRun').addEventListener('click', async () => {
+  if (busy || !session || !Ys) return;
+  busy = true; refreshButtons();
+  const t0 = performance.now();
+  try {
+    setProgress(null);
+    setStatus('Running the model at 256×256…');
+    await tick();
+    const { out } = await colorizeCurrent(false);
+    const secs = ((performance.now() - t0) / 1000).toFixed(1);
+    setStatus('Done in ' + secs + ' s (output range ' + out.min.toFixed(2) + ' to ' + out.max.toFixed(2) + ').\nDrag the slider to compare, then Save / Share.', 'ok');
+  } catch (e) { showError(e, 'colorizing'); }
+  busy = false; refreshButtons();
+});
+
+function applyStrength() {
+  if (!chromaReady) return;
+  const s = $('strength').value / 100, warm = +$('warmth').value, sh = $('sharpen').value / 100;
+  if (sh > 0 && !Yblur) Yblur = blurY(Ys, W, H, Math.max(1, Math.round(Math.max(W, H) / 1500)));
+  mergeYCC(Ys, cbPlane, crPlane, outImg.data, W * H, s, Yblur, sh, warm);
+  $('after').getContext('2d').putImageData(outImg, 0, 0);
+}
+// the three adjustment sliders exist twice (batch box and result panel) and are kept in step
+const ADJ = ['strength', 'warmth', 'sharpen'];
+const ADJ_LABELS = { strength: ['strVal', 'strValB'], warmth: ['warmVal', 'warmValB'], sharpen: ['shVal', 'shValB'] };
+function setAdj(name, v) { $(name).value = v; $(name + 'B').value = v; ADJ_LABELS[name].forEach(id => { $(id).textContent = v; }); }
+function getAdj() { return { strength: +$('strength').value, warmth: +$('warmth').value, sharpen: +$('sharpen').value }; }
+function setAllAdj(o) { ADJ.forEach(n => setAdj(n, o[n])); }
+let adjTimer = null;
+function scheduleApply() { if (adjTimer) cancelAnimationFrame(adjTimer); adjTimer = requestAnimationFrame(applyStrength); }
+ADJ.forEach(n => {
+  $(n).addEventListener('input', () => { setAdj(n, $(n).value); scheduleApply(); });
+  $(n + 'B').addEventListener('input', () => { setAdj(n, $(n + 'B').value); scheduleApply(); });
+});
+
+// ---------- compare slider ----------
+$('split').addEventListener('input', () => { $('cmp').style.setProperty('--x', $('split').value + '%'); });
+$('cmp').style.setProperty('--x', '50%');
+
+// ---------- save ----------
+const extFor = type => type === 'image/png' ? '.png' : '.jpg';
+async function encodeCurrent() {
+  const type = $('fmt').value;
+  const blob = await new Promise(r => $('after').toBlob(r, type, 0.95));
+  if (!blob) throw new Error('Could not create the image file (the image may be too large for this device). Try a smaller “Max size”.');
+  return { blob, type, name: srcName + '_color' + extFor(type) };
+}
+function downloadBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+$('btnSave').addEventListener('click', async () => {
+  if (!chromaReady) { setStatus('Nothing to save yet. Run “Colorize” first.', 'bad'); return; }
+  try {
+    const { blob, type, name } = await encodeCurrent();
+    const file = new File([blob], name, { type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); } catch (e) { if (e.name !== 'AbortError') throw e; }
+    } else downloadBlob(blob, name);
+  } catch (e) { showError(e, 'saving'); }
+});
+
+// ---------- batch: gallery + viewer ----------
+function makeThumb() {
+  const t = document.createElement('canvas'), sc = 240 / Math.max(W, H);
+  t.width = Math.max(1, Math.round(W * sc)); t.height = Math.max(1, Math.round(H * sc));
+  const c = t.getContext('2d'); c.imageSmoothingQuality = 'high';
+  c.drawImage($('after'), 0, 0, t.width, t.height);
+  return t.toDataURL('image/jpeg', 0.8);
+}
+function renderGallery() {
+  const g = $('thumbs'); g.textContent = '';
+  const any = batchItems.some(x => x.blob);
+  $('galleryHint').style.display = any ? 'block' : 'none';
+  batchItems.forEach((it, i) => {
+    if (!it.blob) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'thumb' + (it.adjusted ? ' adj' : '');
+    const img = document.createElement('img'); img.src = it.thumb; img.alt = it.name;
+    const sp = document.createElement('span'); sp.textContent = it.name + ' · ' + it.strength + '%' + (it.warmth ? ' · warm ' + it.warmth : '') + (it.sharpen ? ' · sharp ' + it.sharpen : '') + ' · ' + fmtSize(it.blob.size);
+    b.appendChild(img); b.appendChild(sp);
+    b.addEventListener('click', () => openFromThumb(i));
+    g.appendChild(b);
+  });
+}
+function fitViewer() {
+  const mw = Math.max(280, (window.innerHeight - 250) * W / H);
+  $('cmp').style.maxWidth = mw + 'px'; $('cmp').style.margin = '0 auto';
+}
+async function showViewer(i) {
+  const it = batchItems[i];
+  setStatus('Opening ' + it.file.name + '…'); await tick();
+  await loadPhotoFile(it.file, true);
+  await applyRawToCurrent(it.raw, true);
+  setAllAdj(it);
+  $('fmt').value = it.type; $('fmtB').value = it.type;
+  applyStrength();
+  viewIdx = i;
+  $('vName').textContent = (i + 1) + ' / ' + batchItems.length + ' · ' + it.name;
+  const rp = $('resultPanel');
+  rp.classList.remove('hidden'); rp.classList.add('viewer');
+  document.body.style.overflow = 'hidden';
+  fitViewer(); rp.scrollTop = 0;
+}
+// If strength or format changed in the viewer, re-encode the photo and refresh its thumbnail.
+async function commitViewer() {
+  const it = batchItems[viewIdx];
+  const cur = getAdj(), type = $('fmt').value;
+  if (cur.strength === it.strength && cur.warmth === it.warmth && cur.sharpen === it.sharpen && type === it.type) return;
+  const e = await encodeCurrent();
+  it.blob = e.blob;
+  if (type !== it.type) it.name = it.name.replace(/\.[^.]+$/, '') + extFor(type);
+  it.type = e.type; it.strength = cur.strength; it.warmth = cur.warmth; it.sharpen = cur.sharpen; it.adjusted = true;
+  it.thumb = makeThumb();
+}
+function exitViewer() {
+  const rp = $('resultPanel');
+  rp.classList.remove('viewer'); rp.classList.add('hidden');
+  document.body.style.overflow = '';
+  $('cmp').style.maxWidth = ''; $('cmp').style.margin = '';
+  viewIdx = -1;
+  setAllAdj(batchDefault);
+  renderGallery(); renderBatch();
+  setStatus('Back at the thumbnails. Tap another photo, or save everything.', 'ok');
+}
+async function openFromThumb(i) {
+  if (busy || batchRunning || !batchItems[i] || !batchItems[i].raw) return;
+  busy = true; refreshButtons();
+  try { await showViewer(i); } catch (e) { showError(e, 'opening photo'); }
+  busy = false; refreshButtons();
+}
+function neighbour(d) {
+  for (let j = viewIdx + d; j >= 0 && j < batchItems.length; j += d) if (batchItems[j].raw && batchItems[j].blob) return j;
+  return -1;
+}
+async function stepViewer(d) {
+  if (busy || viewIdx < 0) return;
+  const j = neighbour(d); if (j < 0) return;
+  busy = true; refreshButtons();
+  try { await commitViewer(); await showViewer(j); } catch (e) { showError(e, 'switching photo'); }
+  busy = false; refreshButtons();
+}
+$('vNext').addEventListener('click', () => stepViewer(1));
+$('vPrev').addEventListener('click', () => stepViewer(-1));
+$('vBack').addEventListener('click', async () => {
+  if (busy || viewIdx < 0) return;
+  busy = true; refreshButtons();
+  try { await commitViewer(); exitViewer(); } catch (e) { showError(e, 'saving adjustment'); }
+  busy = false; refreshButtons();
+});
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && viewIdx >= 0) $('vBack').click(); });
+window.addEventListener('resize', () => { if (viewIdx >= 0) fitViewer(); });
+
+// keep the two format menus in step
+$('fmt').addEventListener('change', () => { $('fmtB').value = $('fmt').value; });
+$('fmtB').addEventListener('change', () => { $('fmt').value = $('fmtB').value; });
+
+// ---------- batch run ----------
+$('btnBatchStop').addEventListener('click', () => { batchStop = true; setStatus('Stopping after the current photo…'); });
+
+$('btnBatch').addEventListener('click', async () => {
+  if (busy) return;
+  if (!session) { setStatus('Tap “Load model” first.', 'bad'); return; }
+  if (!batchItems.length) return;
+  busy = true; batchRunning = true; batchStop = false;
+  batchDefault = getAdj();
+  batchItems.forEach(it => { it.state = 'waiting'; it.raw = null; it.blob = null; it.thumb = ''; it.adjusted = false; it.name = ''; });
+  renderBatch(); renderGallery(); refreshButtons();
+  const names = new Set(), n = batchItems.length, t0 = performance.now();
+  let okCount = 0;
+  try {
+    for (let i = 0; i < n; i++) {
+      if (batchStop) { for (let j = i; j < n; j++) batchItems[j].state = 'skipped'; break; }
+      const it = batchItems[i], f = it.file;
+      it.state = 'working…'; renderBatch();
+      setStatus('Photo ' + (i + 1) + ' of ' + n + ': ' + f.name + '\n(this page may seem frozen while the model runs)');
+      await tick();
+      try {
+        await loadPhotoFile(f, true);
+        const { raw } = await colorizeCurrent(true);
+        const e = await encodeCurrent();
+        let name = e.name, k = 2;
+        while (names.has(name)) name = e.name.replace(/(\.[^.]+)$/, '_' + (k++) + '$1');
+        names.add(name);
+        it.raw = raw; it.blob = e.blob; it.type = e.type; it.name = name;
+        it.strength = batchDefault.strength; it.warmth = batchDefault.warmth; it.sharpen = batchDefault.sharpen; it.thumb = makeThumb();
+        it.state = 'done, ' + fmtSize(e.blob.size);
+        okCount++;
+      } catch (err) {
+        console.error(err);
+        it.state = 'FAILED: ' + ((err && err.message) ? err.message : err);
+      }
+      renderBatch(); renderGallery();
+      await tick();
+    }
+    const secs = ((performance.now() - t0) / 1000).toFixed(0);
+    stage('done');
+    $('resultPanel').classList.add('hidden');
+    setStatus('Batch finished: ' + okCount + ' of ' + n + ' photos colorized in ' + secs + ' s.\nTap a thumbnail to enlarge it and adjust the color, or use “Save all” / “Download ZIP”.', okCount ? 'ok' : 'bad');
+  } catch (e) { showError(e, 'batch'); }
+  busy = false; batchRunning = false; refreshButtons();
+});
+
+$('btnBatchSave').addEventListener('click', async () => {
+  const res = batchItems.filter(x => x.blob);
+  if (!res.length) return;
+  try {
+    const files = res.map(r => new File([r.blob], r.name, { type: r.type }));
+    if (navigator.canShare && navigator.canShare({ files })) {
+      try { await navigator.share({ files }); } catch (e) { if (e.name !== 'AbortError') throw e; }
+    } else {
+      for (const r of res) { downloadBlob(r.blob, r.name); await new Promise(rs => setTimeout(rs, 500)); }
+    }
+  } catch (e) { showError(new Error((e && e.message ? e.message : e) + '\nTry “Download ZIP” instead.'), 'saving'); }
+});
+
+$('btnBatchZip').addEventListener('click', async () => {
+  const res = batchItems.filter(x => x.blob);
+  if (!res.length) return;
+  try {
+    setStatus('Building ZIP…'); await tick();
+    const zip = await makeZip(res.map(r => ({ name: r.name, blob: r.blob })));
+    const d = new Date(), pad = x => String(x).padStart(2, '0');
+    downloadBlob(zip, 'Colorized_' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes()) + '.zip');
+    setStatus('ZIP of ' + res.length + ' photos (' + fmtSize(zip.size) + ') ready. Safari will ask whether to download it.', 'ok');
+  } catch (e) { showError(e, 'building ZIP'); }
+});
+
+$('btnRun2').addEventListener('click', () => $('btnRun').click());
+refreshButtons();
+</script>
+</body>
+</html>
