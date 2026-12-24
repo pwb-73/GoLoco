@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Colorize REV15</title>
+<style>
+  :root { --bg:#14161a; --panel:#1e2127; --line:#2d323b; --text:#e8eaed; --dim:#9aa0aa; --accent:#e0a040; --ok:#6cc070; --bad:#e06a5a; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; background:var(--bg); color:var(--text); font:16px/1.4 -apple-system,system-ui,sans-serif; -webkit-text-size-adjust:100%; }
+  .wrap { max-width:980px; margin:0 auto; padding:14px 14px 60px; }
+  h1 { font-size:20px; margin:4px 0 2px; }
+  h1 span { color:var(--accent); font-weight:600; }
+  .sub { color:var(--dim); font-size:13px; margin-bottom:12px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:12px; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  button, .btn { appearance:none; border:1px solid var(--line); background:#2a2f38; color:var(--text); font-size:16px; padding:12px 18px; border-radius:10px; min-height:46px; cursor:pointer; }
+  button.primary, .btn.primary { background:var(--accent); color:#1a1306; border-color:var(--accent); font-weight:600; }
+  button:disabled { opacity:.45; }
+  input[type=file] { display:none; }
+  label { color:var(--dim); font-size:13px; }
+  select, input[type=text] { background:#12151a; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:9px; font-size:15px; }
+  input[type=text] { width:100%; }
+  input[type=range] { width:100%; min-height:34px; }
+  .status { font-size:14px; padding:10px 12px; border-radius:10px; background:#12151a; border:1px solid var(--line); white-space:pre-wrap; word-break:break-word; }
+  .status.ok { border-color:var(--ok); } .status.bad { border-color:var(--bad); color:#ffd0c8; }
+  .bar { height:8px; background:#12151a; border-radius:5px; overflow:hidden; margin-top:8px; display:none; }
+  .bar i { display:block; height:100%; width:0; background:var(--accent); }
+  .cmp { position:relative; background:#000; border-radius:10px; overflow:hidden; touch-action:pan-y; }
+  .cmp canvas { width:100%; height:auto; display:block; }
+  #after { position:absolute; left:0; top:0; clip-path: inset(0 0 0 var(--x,50%)); }
+  .tag { position:absolute; top:8px; font-size:12px; background:rgba(0,0,0,.55); padding:3px 8px; border-radius:6px; pointer-events:none; }
+  .tag.l { left:8px; } .tag.r { right:8px; }
+  .tag.br { right:8px; top:auto; bottom:8px; }
+  .thumbs { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin:12px 0 4px; }
+  .thumb { padding:0; overflow:hidden; border-radius:10px; border:2px solid var(--line); background:#000; min-height:0; text-align:left; }
+  .thumb img { display:block; width:100%; height:120px; object-fit:contain; background:#000; }
+  .thumb span { display:block; font-size:11px; padding:5px 7px; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:var(--panel); }
+  .thumb.adj { border-color:var(--accent); }
+  .vbar { display:none; }
+  .chk { display:flex; align-items:center; gap:8px; font-size:14px; color:var(--text); padding:6px 0; }
+  .chk input { width:22px; height:22px; }
+  #resultPanel.viewer { position:fixed; left:0; top:0; right:0; bottom:0; z-index:50; margin:0; border-radius:0; border:0; overflow:auto; background:var(--bg); padding:12px 14px calc(24px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling:touch; }
+  .viewer .vbar { display:flex; gap:10px; align-items:center; margin-bottom:10px; position:sticky; top:-12px; background:var(--bg); padding:10px 0; z-index:2; }
+  .viewer #btnRun2 { display:none; }
+  #batchList { white-space:pre-wrap; max-height:200px; overflow:auto; margin:8px 0; font-size:13px; }
+  details summary { cursor:pointer; color:var(--dim); font-size:14px; padding:6px 0; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  @media (max-width:560px){ .grid { grid-template-columns:1fr; } }
+  .small { font-size:12px; color:var(--dim); }
+  #raw { max-width:256px; border-radius:6px; margin-top:6px; display:none; image-rendering:pixelated; }
+  .hidden { display:none; }
+  /* REV10 pill sliders */
+  input.pill { -webkit-appearance:none; appearance:none; display:block; width:100%; height:48px; min-height:48px; margin:0; padding:0 7px; background:transparent; --p:.5; }
+  input.pill::-webkit-slider-runnable-track { height:34px; border-radius:17px; border:1px solid rgba(255,255,255,.28); box-shadow:inset 0 2px 5px rgba(0,0,0,.35);
+    background:linear-gradient(90deg,var(--c1),var(--c2)) left center / calc(16px + var(--p) * (100% - 32px)) 100% no-repeat, #3a414c; }
+  input.pill::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:32px; height:32px; margin-top:0; border-radius:50%; border:0; background:#fff;
+    box-shadow:0 0 0 7px rgba(255,255,255,.22), 0 3px 8px rgba(0,0,0,.45); }
+  input.pill::-moz-range-track { height:34px; border-radius:17px; background:#3a414c; }
+  input.pill::-moz-range-progress { height:34px; border-radius:17px; background:linear-gradient(90deg,var(--c1),var(--c2)); }
+  input.pill::-moz-range-thumb { width:32px; height:32px; border:0; border-radius:50%; background:#fff; box-shadow:0 0 0 7px rgba(255,255,255,.22); }
+  .c-strength { --c1:#aee58f; --c2:#3fcbae; }
+  .c-warmth   { --c1:#ffab24; --c2:#fb3b38; }
+  .c-bright   { --c1:#72d0ff; --c2:#2f7df0; }
+  .c-contrast { --c1:#e9bcff; --c2:#8b22f5; }
+  .c-sharpen  { --c1:#ff9ec4; --c2:#ee2f7b; }
+  /* REV12 viewer bar under the photo; swipe on the photo */
+  .viewer .vbar { margin:10px 0 6px; padding:8px 0; }
+  #vName { flex:1; min-width:0; overflow-wrap:anywhere; }
+  #vPrev, #vNext { min-width:68px; font-size:26px; line-height:1; padding:8px 0; }
+  #resultPanel.viewer { padding-top:calc(12px + env(safe-area-inset-top)); }
+  .viewer .cmp { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  /* REV13 landscape: photo on the left, sliders stacked on the right */
+  .colL, .colR { min-width:0; }
+  @media (orientation:landscape) and (min-width:900px) {
+    .wrap { max-width:1300px; }
+    #resultPanel { display:grid; grid-template-columns:minmax(0,1fr) 330px; gap:16px; align-items:start; }
+    #resultPanel.hidden { display:none; }
+    #resultPanel .colL { position:sticky; top:8px; }
+    #resultPanel .colR .grid { grid-template-columns:1fr; gap:4px; }
+    #resultPanel.viewer { overflow:hidden; grid-template-rows:minmax(0,1fr); align-items:stretch; padding-bottom:calc(8px + env(safe-area-inset-bottom)); }
+    #resultPanel.viewer .colL, #resultPanel.viewer .colR { position:static; overflow-y:auto; min-height:0; -webkit-overflow-scrolling:touch; }
+    #resultPanel.viewer .colR { padding-right:4px; }
+  }
+  /* REV14 "ZIP ready" bar */
+  #zipBar { position:fixed; left:0; right:0; bottom:0; z-index:100; background:var(--panel); border-top:2px solid var(--accent); padding:12px 14px calc(12px + env(safe-area-inset-bottom)); }
+  #zipBar.hidden { display:none; }
+  #zipName { margin-bottom:8px; overflow-wrap:anywhere; }
+  /* REV15 viewer bar pinned to the bottom of the screen */
+  #resultPanel.viewer .vbar { position:fixed; left:0; right:0; bottom:0; top:auto; z-index:3; margin:0; background:var(--panel); border-top:1px solid var(--line); padding:10px 14px calc(10px + env(safe-area-inset-bottom)); }
+  #resultPanel.viewer { padding-bottom:calc(80px + env(safe-area-inset-bottom)); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Colorize <span>REV15</span></h1>
+  <div class="sub">DeOldify (quantized ONNX) running entirely in Safari. Nothing is uploaded; the model (about 64 MB) downloads once and is cached.</div>
+
+  <div class="panel">
+    <div class="row">
+      <button id="btnModel" class="primary">1. Load model</button>
+      <label class="btn" id="lblPhoto" for="photo">2. Choose photo(s)</label>
+      <input id="photo" type="file" accept="image/*,.zip,application/zip,application/x-zip-compressed" multiple>
+      <button id="btnRun" disabled>3. Colorize</button>
+    </div>
+    <div class="bar" id="bar"><i id="barFill"></i></div>
+    <div class="status" id="status" style="margin-top:10px">Ready. Tap “Load model” to start.</div>
+  </div>
+
+  <div class="panel hidden" id="batchPanel">
+    <div class="row"><b id="batchTitle"></b></div>
+    <div class="small">Photos are processed one after another using the settings below, then offered together for saving.</div>
+    <div id="adjBatch" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:8px">
+      <label>Format</label>
+      <select id="fmtB"><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option></select>
+    </div>
+    <div id="batchList"></div>
+    <div class="row">
+      <button id="btnBatch" class="primary">Colorize all</button>
+      <button id="btnBatchStop" disabled>Stop</button>
+      <button id="btnBatchSave" disabled>Save all (share sheet)</button>
+      <button id="btnBatchZip" disabled>ZIP of finished photos</button>
+      <button id="btnBatchRaw" disabled>Raw-color ZIP (for PC)</button>
+    </div>
+    <div class="small" id="galleryHint" style="display:none;margin-top:10px">Tap a thumbnail to enlarge it and adjust its color strength. An orange outline means you adjusted that one.</div>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+
+  <div class="panel hidden" id="resultPanel">
+    <div class="colL">
+    <div class="cmp" id="cmp">
+      <canvas id="before"></canvas>
+      <canvas id="after"></canvas>
+      <span class="tag l">Original</span><span class="tag r">Colorized</span><span class="tag br" id="sizeTag"></span>
+    </div>
+    <input id="split" type="range" min="0" max="100" value="50" aria-label="Before and after">
+    </div>
+    <div class="colR">
+    <div id="adjMain"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:10px">
+      <select id="fmt"><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option></select>
+      <button id="btnRun2">Colorize again</button>
+      <button id="btnSaveRaw" disabled>Save raw color (for PC)</button>
+      <button id="btnSave" class="primary">Save / Share</button>
+    </div>
+    <div class="small">All sliders re-apply instantly without re-running the model. Sharpening affects brightness only (no color fringes) and cannot add detail that is not in the photo. Warmth moves colors between blue and brown; Tint between green and pink; Shadows and Highlights apply a warm or cool shift to just the dark or bright parts. “Save / Share” opens the iPad share sheet: choose “Save Image”. “Save raw color (for PC)” saves a ZIP holding your original photo and the model’s untouched color, so you can keep adjusting later on a computer with Colorize_Adjust_REV1.html (no model needed there).</div>
+    <details>
+      <summary>Raw model output (for diagnosing odd colors)</summary>
+      <canvas id="raw"></canvas>
+    </details>
+    </div>
+    <div class="vbar" id="vbar">
+      <button id="vBack" class="primary">← Thumbnails</button>
+      <span id="vName" class="small"></span>
+      <button id="vPrev" aria-label="Previous photo">‹</button>
+      <button id="vNext" aria-label="Next photo">›</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <details>
+      <summary>Settings</summary>
+      <div class="grid" style="margin-top:8px">
+        <div>
+          <label>Max size of saved image (long side)</label><br>
+          <select id="maxside"><option value="2048">2048 px</option><option value="3000" selected>3000 px</option><option value="4096">4096 px</option></select>
+        </div>
+        <div>
+          <label>Runtime version (reload page to change after loading)</label><br>
+          <select id="ortver"><option value="1.18.0" selected>1.18.0 (older)</option><option value="1.22.0">1.22.0</option><option value="1.31.1">1.31.1 (latest)</option></select>
+        </div>
+        <div>
+          <label>Model detail (higher is slower and needs more memory)</label><br>
+          <select id="detail"><option value="256" selected>256 (standard)</option><option value="384">384</option><option value="512">512</option></select>
+        </div>
+        <div>
+          <label>Model input scaling</label><br>
+          <select id="norm"><option value="raw255" selected>0–255 (this model)</option><option value="unit">0–1</option><option value="imagenet">ImageNet mean/std</option></select>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <label>Model URL</label>
+        <input type="text" id="modelUrl" value="https://raw.githubusercontent.com/linmingren/openmodels/main/models/deoldify/deoldify.quant.onnx">
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label class="btn" for="modelFile">Use a model file from this iPad…</label>
+        <input id="modelFile" type="file" accept=".onnx">
+        <button id="btnClear">Clear cached model</button>
+      </div>
+      <div class="small" style="margin-top:6px">If the download fails, save the .onnx file to Files from the model URL, then use “Use a model file from this iPad”.</div>
+    </details>
+  </div>
+
+  <div class="panel">
+    <details open>
+      <summary>Device check</summary>
+      <div class="status" id="device" style="margin-top:6px"></div>
+    </details>
+  </div>
+</div>
+
+<div id="zipBar" class="hidden">
+  <div id="zipName"></div>
+  <div class="row">
+    <button id="zipShare" class="primary">Share (Dropbox etc.)</button>
+    <button id="zipSave">Save to this iPad</button>
+    <button id="zipClose">Close</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+const REV = 'REV15';
+const CACHE_NAME = 'colorize-models-v1';
+const $ = id => document.getElementById(id);
+const IMAGENET_MEAN = [0.485, 0.456, 0.406], IMAGENET_STD = [0.229, 0.224, 0.225];
+
+// <PURE>
+// Convert a small colorized RGB image (RGBA bytes) already scaled to full size into Cb/Cr planes (centered at 0).
+function extractChroma(rgba, n, cb, cr) {
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    const r = rgba[p], g = rgba[p + 1], b = rgba[p + 2];
+    cb[i] = Math.max(-127, Math.min(127, Math.round(-0.168736 * r - 0.331264 * g + 0.5 * b)));
+    cr[i] = Math.max(-127, Math.min(127, Math.round(0.5 * r - 0.418688 * g - 0.081312 * b)));
+  }
+}
+// Combine original luminance with the model's chroma.
+// P: s color strength (1 = as produced); amt sharpen amount (needs Yb = blurred luminance, unsharp mask on brightness only);
+// warm / tint (-50..50): chroma shifts weighted toward midtones; shadow / high (-50..50): warm shifts for dark / bright parts only;
+// bright (levels), contrast (multiplier), lo+scale (auto levels).
+function mergeYCC(Y, cb, cr, out, n, P, Yb) {
+  const s = P.s, amt = P.amt || 0, warm = P.warm || 0, tint = P.tint || 0, ws = P.shadow || 0, wh = P.high || 0;
+  const bri = P.bright || 0, con = (P.contrast === undefined ? 1 : P.contrast), lo = P.lo || 0, sc = (P.scale === undefined ? 1 : P.scale);
+  const shift = warm || tint || ws || wh;
+  for (let i = 0, p = 0; i < n; i++, p += 4) {
+    let y = Y[i];
+    if (amt) y += amt * (y - Yb[i]);
+    if (sc !== 1 || lo) y = (y - lo) * sc;
+    if (con !== 1) y = (y - 128) * con + 128;
+    if (bri) y += bri;
+    let u = cb[i] * s, v = cr[i] * s;
+    if (shift) {
+      const yy = y < 0 ? 0 : y > 255 ? 255 : y, t = yy / 255;
+      let m = 1 - Math.pow(Math.abs(yy / 127.5 - 1), 2); if (m < 0.2) m = 0.2;
+      const w = warm * m + ws * (1 - t) * (1 - t) + wh * t * t, ti = tint * m;
+      u += -0.5 * w + 0.4 * ti; v += 0.5 * w + 0.4 * ti;
+    }
+    const r = y + 1.402 * v, g = y - 0.344136 * u - 0.714136 * v, b = y + 1.772 * u;
+    out[p] = r < 0 ? 0 : r > 255 ? 255 : r;
+    out[p + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+    out[p + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+    out[p + 3] = 255;
+  }
+}
+// Box mean pass with replicated edges (works on any numeric array); r = radius.
+function boxPass(src, dst, w, h, r, horizontal) {
+  const len = horizontal ? w : h, lines = horizontal ? h : w;
+  const stride = horizontal ? 1 : w, lineStride = horizontal ? w : 1, inv = 1 / (2 * r + 1);
+  for (let l = 0; l < lines; l++) {
+    const base = l * lineStride; let sum = 0;
+    for (let k = -r; k <= r; k++) sum += src[base + Math.min(len - 1, Math.max(0, k)) * stride];
+    for (let i = 0; i < len; i++) {
+      dst[base + i * stride] = sum * inv;
+      sum += src[base + Math.min(len - 1, i + r + 1) * stride] - src[base + Math.max(0, i - r) * stride];
+    }
+  }
+}
+function blurY(Y, w, h, r) {
+  let a = new Float32Array(Y.length), b = new Float32Array(Y.length);
+  for (let i = 0; i < Y.length; i++) a[i] = Y[i];
+  for (let it = 0; it < 2; it++) { boxPass(a, b, w, h, r, true); boxPass(b, a, w, h, r, false); }
+  const out = new Uint8ClampedArray(Y.length);
+  for (let i = 0; i < Y.length; i++) out[i] = a[i];
+  return out;
+}
+// Guided filter (He et al.): smooths each plane in `ps` while following the edges of guide I (all Float32Array, w*h).
+function boxMean(src, dst, tmp, w, h, r) { boxPass(src, tmp, w, h, r, true); boxPass(tmp, dst, w, h, r, false); }
+function guidedFilter(I, ps, w, h, r, eps) {
+  const n = w * h, tmp = new Float32Array(n), t2 = new Float32Array(n);
+  const mI = new Float32Array(n), varI = new Float32Array(n);
+  boxMean(I, mI, tmp, w, h, r);
+  for (let i = 0; i < n; i++) t2[i] = I[i] * I[i];
+  boxMean(t2, varI, tmp, w, h, r);
+  for (let i = 0; i < n; i++) varI[i] = varI[i] - mI[i] * mI[i];
+  const outs = [];
+  for (const pl of ps) {
+    const mp = new Float32Array(n), a = new Float32Array(n);
+    boxMean(pl, mp, tmp, w, h, r);
+    for (let i = 0; i < n; i++) t2[i] = I[i] * pl[i];
+    boxMean(t2, a, tmp, w, h, r);                       // a holds mean(I*p)
+    for (let i = 0; i < n; i++) {
+      const aa = (a[i] - mI[i] * mp[i]) / (varI[i] + eps);
+      a[i] = aa; t2[i] = mp[i] - aa * mI[i];            // a = slope, t2 = intercept
+    }
+    const ma = new Float32Array(n), mb = new Float32Array(n);
+    boxMean(a, ma, tmp, w, h, r); boxMean(t2, mb, tmp, w, h, r);
+    const q = new Float32Array(n);
+    for (let i = 0; i < n; i++) q[i] = ma[i] * I[i] + mb[i];
+    outs.push(q);
+  }
+  return outs;
+}
+
+// Turn the raw model output tensor data into 8-bit RGBA. Handles 0-1, 0-255 and ImageNet-normalized ranges.
+function tensorToRGBA(data, w, h, fixedScale) {
+  const plane = w * h;
+  let min = Infinity, max = -Infinity;
+  for (let i = 0; i < data.length; i++) { const v = data[i]; if (v < min) min = v; if (v > max) max = v; }
+  const denorm = fixedScale ? false : min < -0.2;
+  const scale = fixedScale ? fixedScale : (denorm ? (max <= 3 ? 255 : 1) : (max <= 1.5 ? 255 : 1));
+  const rgba = new Uint8ClampedArray(plane * 4);
+  for (let i = 0; i < plane; i++) {
+    for (let c = 0; c < 3; c++) {
+      let v = data[c * plane + i];
+      if (denorm) v = v * IMAGENET_STD[c] + IMAGENET_MEAN[c];
+      rgba[i * 4 + c] = v * scale;
+    }
+    rgba[i * 4 + 3] = 255;
+  }
+  return { rgba, min, max, denorm };
+}
+// </PURE>
+
+// <ZIP>
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(buf) { let c = 0xFFFFFFFF; for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+// Store-only ZIP (JPEG/PNG are already compressed). entries: [{name, blob}]
+async function makeZip(entries) {
+  const parts = [], central = [], enc = new TextEncoder(); let offset = 0;
+  for (const e of entries) {
+    const data = new Uint8Array(await e.blob.arrayBuffer());
+    const crc = crc32(data), nameB = enc.encode(e.name);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(8, 0, true); lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true);
+    lh.setUint16(26, nameB.length, true); lh.setUint16(28, 0, true);
+    parts.push(lh.buffer, nameB, e.blob);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(10, 0, true); ch.setUint16(12, 0, true); ch.setUint16(14, 0x21, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true);
+    ch.setUint16(28, nameB.length, true); ch.setUint32(42, offset, true);
+    central.push(ch.buffer, nameB);
+    offset += 30 + nameB.length + data.length;
+  }
+  let cdSize = 0; for (const c of central) cdSize += c.byteLength;
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
+}
+// </ZIP>
+
+// ---------- state ----------
+let ortLoadedVer = null, session = null, modelBytesHold = null;
+let srcName = 'photo', W = 0, H = 0, Ys = null, cbPlane = null, crPlane = null, outImg = null, srcCanvas = null;
+let chromaReady = false, busy = false, Yblur = null, levLo = 0, levScale = 1, currentRaw = null;
+let batchItems = [], batchStop = false, batchRunning = false, viewIdx = -1, batchDefault = null;
+
+// ---------- ui helpers ----------
+let archiveName = ''; // zip(s) behind the current selection, shown at the top of the status box
+function setStatus(msg, cls) { const s = $('status'); s.textContent = (archiveName ? 'Archive: ' + archiveName + '\n' : '') + msg; s.className = 'status' + (cls ? ' ' + cls : ''); }
+function setProgress(f) { const b = $('bar'); if (f == null) { b.style.display = 'none'; return; } b.style.display = 'block'; $('barFill').style.width = Math.round(f * 100) + '%'; }
+function stage(name) { try { localStorage.setItem('colorize_stage', name + ' @ ' + new Date().toLocaleTimeString()); } catch (e) {} }
+const tick = () => new Promise(r => setTimeout(r, 40));
+const mb = n => (n / 1048576).toFixed(1) + ' MB';
+
+function showError(e, where) {
+  console.error(e);
+  const msg = (e && e.message) ? e.message : String(e);
+  setStatus('Problem' + (where ? ' (' + where + ')' : '') + ':\n' + msg, 'bad');
+  if (viewIdx >= 0) $('vName').textContent = 'Problem: ' + msg.split('\n')[0];
+  setProgress(null); busy = false; refreshButtons();
+}
+window.addEventListener('error', e => showError(e.error || e.message, 'unexpected'));
+window.addEventListener('unhandledrejection', e => showError(e.reason, 'unexpected'));
+
+function refreshButtons() {
+  $('btnModel').disabled = busy;
+  $('btnRun').disabled = busy || !session || !Ys;
+  $('btnRun2').disabled = busy || !session || !Ys;
+  $('btnBatch').disabled = busy || !session || !batchItems.length;
+  $('btnBatchStop').disabled = !batchRunning;
+  const have = batchItems.some(x => x.blob);
+  $('btnBatchSave').disabled = busy || !have;
+  $('btnBatchZip').disabled = busy || !have;
+  $('btnBatchRaw').disabled = busy || !batchItems.some(x => x.raw);
+  $('btnSaveRaw').disabled = busy || !chromaReady || !currentRaw;
+}
+
+// ---------- device check ----------
+(function deviceCheck() {
+  const ua = navigator.userAgent;
+  const ver = (ua.match(/Version\/([\d.]+)/) || [])[1] || 'unknown';
+  const ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const lines = [
+    'Device looks like: ' + (ipad ? 'iPad (or iPad-mode Safari)' : 'not an iPad'),
+    'Safari version token: ' + ver + ' (iPadOS 26 reports a frozen number here)',
+    'WebGPU present: ' + (navigator.gpu ? 'yes (suggests iPadOS 26 or later)' : 'no'),
+    'Cores reported: ' + (navigator.hardwareConcurrency || '?'),
+    'Threads allowed (crossOriginIsolated): ' + (window.crossOriginIsolated ? 'yes' : 'no (single thread, expected)'),
+    'Model cache available: ' + ('caches' in window ? 'yes' : 'no')
+  ];
+  $('device').textContent = lines.join('\n');
+  let last = null; try { last = localStorage.getItem('colorize_stage'); } catch (e) {}
+  if (last && !/^(done|idle)/.test(last)) {
+    setStatus('Last time this page stopped while: ' + last + '\nSafari probably ran out of memory and reloaded it. Try a smaller “Model detail” or “Max size” (in Settings), or the 1.18.0 runtime.', 'bad');
+  }
+})();
+
+// <ONNXPATCH>
+// The model file declares a fixed 256x256 input and output. Relabel height and width as variable so other sizes can run.
+// Works on the protobuf bytes: ModelProto.graph(7) -> input(11)/output(12) shapes; value_info(13) is dropped.
+function pbFields(buf) {
+  const out = []; let p = 0;
+  const varint = () => { let v = 0, m = 1, b; do { b = buf[p++]; v += (b & 127) * m; m *= 128; } while (b & 128); return v; };
+  while (p < buf.length) {
+    const start = p, key = varint(), no = Math.floor(key / 8), wt = key % 8;
+    let data = null, val = null;
+    if (wt === 0) val = varint();
+    else if (wt === 2) { const len = varint(); data = buf.subarray(p, p + len); p += len; }
+    else if (wt === 1) p += 8; else if (wt === 5) p += 4;
+    else throw new Error('Unrecognised model file');
+    if (p > buf.length) throw new Error('Truncated model file');
+    out.push({ no, val, data, raw: buf.subarray(start, p) });
+  }
+  return out;
+}
+function pbJoin(list) {
+  let n = 0; for (const a of list) n += a.length;
+  const out = new Uint8Array(n); let o = 0; for (const a of list) { out.set(a, o); o += a.length; }
+  return out;
+}
+function pbWrap(no, data) {
+  const head = []; const put = v => { while (v > 127) { head.push((v % 128) | 128); v = Math.floor(v / 128); } head.push(v); };
+  put(no * 8 + 2); put(data.length);
+  return pbJoin([Uint8Array.from(head), data]);
+}
+// Replace the first field `no` in a message with fn(its contents); returns null if fn declines.
+function pbEdit(msg, no, fn) {
+  const f = pbFields(msg), i = f.findIndex(x => x.no === no && x.data);
+  if (i < 0) return null;
+  const nd = fn(f[i].data); if (!nd) return null;
+  return pbJoin(f.map((x, j) => j === i ? pbWrap(no, nd) : x.raw));
+}
+function freeShape(shape) {
+  const f = pbFields(shape), dims = f.filter(x => x.no === 1);
+  if (dims.length !== 4) return null;
+  const size = d => { const v = pbFields(d.data).find(x => x.no === 1); return v ? v.val : null; };
+  if (size(dims[1]) !== 3 || size(dims[2]) !== 256 || size(dims[3]) !== 256) return null;
+  let k = 0;
+  return pbJoin(f.map(x => {
+    if (x.no !== 1) return x.raw;
+    const at = k++;
+    return at < 2 ? x.raw : pbWrap(1, pbWrap(2, Uint8Array.of(at === 2 ? 104 : 119)));  // "h" / "w"
+  }));
+}
+function patchModelSize(bytes) {
+  let changed = 0;
+  const model = pbEdit(bytes, 7, graph => {
+    const parts = [];
+    for (const f of pbFields(graph)) {
+      if (f.no === 13) continue;
+      if (f.no === 11 || f.no === 12) {
+        const vi = pbEdit(f.data, 2, type => pbEdit(type, 1, tensor => pbEdit(tensor, 2, freeShape)));
+        if (vi) { parts.push(pbWrap(f.no, vi)); changed++; continue; }
+      }
+      parts.push(f.raw);
+    }
+    return pbJoin(parts);
+  });
+  return (model && changed >= 2) ? model : null;
+}
+// </ONNXPATCH>
+let sizeFree = false;
+
+// ---------- runtime + model ----------
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src));
+    document.head.appendChild(s);
+  });
+}
+async function ensureOrt() {
+  const v = $('ortver').value;
+  if (window.ort) {
+    if (ortLoadedVer !== v) throw new Error('Runtime ' + ortLoadedVer + ' is already loaded. Reload the page to switch to ' + v + '.');
+    return;
+  }
+  stage('loading runtime');
+  setStatus('Loading runtime ' + v + '…');
+  const base = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@' + v + '/dist/';
+  await loadScript(base + 'ort.wasm.min.js');
+  ort.env.wasm.wasmPaths = base;
+  ort.env.wasm.numThreads = 1;
+  ort.env.wasm.proxy = false;
+  ortLoadedVer = v;
+}
+
+async function downloadModel(url) {
+  const cache = ('caches' in window) ? await caches.open(CACHE_NAME).catch(() => null) : null;
+  if (cache) {
+    const hit = await cache.match(url);
+    if (hit) {
+      setStatus('Reading model from cache…');
+      const buf = await hit.arrayBuffer();
+      if (buf.byteLength > 5 * 1048576) return new Uint8Array(buf);
+      await cache.delete(url);
+    }
+  }
+  stage('downloading model');
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error('Download failed: HTTP ' + resp.status + '. Try “Use a model file from this iPad” in Settings.');
+  const total = +resp.headers.get('content-length') || 0;
+  const reader = resp.body.getReader();
+  const chunks = []; let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); got += value.length;
+    setProgress(total ? got / total : null);
+    setStatus('Downloading model… ' + mb(got) + (total ? ' of ' + mb(total) : ''));
+  }
+  if (got < 5 * 1048576) throw new Error('Downloaded file is only ' + mb(got) + ', which is too small to be the model.');
+  const bytes = new Uint8Array(got);
+  let off = 0; for (const c of chunks) { bytes.set(c, off); off += c.length; }
+  chunks.length = 0;
+  if (cache) { try { await cache.put(url, new Response(bytes.slice(), { headers: { 'Content-Type': 'application/octet-stream' } })); } catch (e) { console.warn('cache put failed', e); } }
+  return bytes;
+}
+
+async function makeSession(bytes) {
+  stage('creating session');
+  setProgress(null);
+  setStatus('Starting model (this can take a little while)…');
+  await tick();
+  let patched = null;
+  try { patched = patchModelSize(bytes); } catch (e) { console.warn('size patch failed', e); }
+  sizeFree = !!patched;
+  session = await ort.InferenceSession.create(patched || bytes, { executionProviders: ['wasm'] });
+}
+
+$('btnModel').addEventListener('click', async () => {
+  if (busy) return;
+  busy = true; refreshButtons();
+  try {
+    await ensureOrt();
+    const bytes = await downloadModel($('modelUrl').value.trim());
+    await makeSession(bytes);
+    stage('idle');
+    setProgress(null);
+    setStatus('Model ready (runtime ' + ortLoadedVer + ').\nInputs: ' + session.inputNames.join(', ') + '   Outputs: ' + session.outputNames.join(', ') + '\nNow choose a photo.', 'ok');
+  } catch (e) { showError(e, 'loading model'); }
+  busy = false; refreshButtons();
+});
+
+$('modelFile').addEventListener('change', async ev => {
+  const f = ev.target.files[0]; if (!f || busy) return;
+  busy = true; refreshButtons();
+  try {
+    await ensureOrt();
+    stage('reading model file');
+    setStatus('Reading ' + f.name + '…');
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    await makeSession(bytes);
+    stage('idle');
+    setStatus('Model ready from file ' + f.name + ' (runtime ' + ortLoadedVer + ').\nNow choose a photo.', 'ok');
+  } catch (e) { showError(e, 'loading model file'); }
+  busy = false; refreshButtons();
+});
+
+$('btnClear').addEventListener('click', async () => {
+  try { await caches.delete(CACHE_NAME); setStatus('Cached model cleared.'); } catch (e) { showError(e); }
+});
+
+// ---------- photo ----------
+// <ZIPREAD>
+// Reads a .zip chosen by the user without loading it all into memory.
+// Returns lazy entries: {name, size, get()} for each image inside.
+async function readZipEntries(zipFile, allowJson) {
+  const total = zipFile.size;
+  const tailLen = Math.min(total, 65557);
+  const tail = new DataView(await zipFile.slice(total - tailLen, total).arrayBuffer());
+  let eocd = -1;
+  for (let i = tailLen - 22; i >= 0; i--) { if (tail.getUint32(i, true) === 0x06054b50) { eocd = i; break; } }
+  if (eocd < 0) throw new Error('This does not look like a .zip file.');
+  const count = tail.getUint16(eocd + 10, true), cdSize = tail.getUint32(eocd + 12, true), cdOff = tail.getUint32(eocd + 16, true);
+  if (count === 0xFFFF || cdSize === 0xFFFFFFFF || cdOff === 0xFFFFFFFF) throw new Error('This zip uses the zip64 format (too big). Split it into smaller zips.');
+  const cd = new DataView(await zipFile.slice(cdOff, cdOff + cdSize).arrayBuffer());
+  const dec = new TextDecoder('utf-8');
+  const out = []; let p = 0;
+  while (p + 46 <= cd.byteLength && cd.getUint32(p, true) === 0x02014b50) {
+    const flags = cd.getUint16(p + 8, true), method = cd.getUint16(p + 10, true);
+    const csize = cd.getUint32(p + 20, true), usize = cd.getUint32(p + 24, true);
+    const nlen = cd.getUint16(p + 28, true), elen = cd.getUint16(p + 30, true), clen = cd.getUint16(p + 32, true);
+    const lho = cd.getUint32(p + 42, true);
+    const full = dec.decode(new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nlen));
+    p += 46 + nlen + elen + clen;
+    const base = full.split('/').pop();
+    if (!base || full.endsWith('/') || full.startsWith('__MACOSX') || base.startsWith('.')) continue;
+    const ext = (base.match(/\.([^.]+)$/) || [, ''])[1].toLowerCase();
+    const mime = ({ jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', bmp: 'image/bmp' })[ext] || (allowJson && ext === 'json' ? 'application/json' : null);
+    if (!mime) continue;
+    out.push({
+      name: base, size: usize, path: full,
+      get: async () => {
+        if (flags & 1) throw new Error(base + ' is password-protected.');
+        if (usize === 0xFFFFFFFF || csize === 0xFFFFFFFF) throw new Error(base + ' is too big (zip64).');
+        const lh = new DataView(await zipFile.slice(lho, lho + 30).arrayBuffer());
+        if (lh.getUint32(0, true) !== 0x04034b50) throw new Error('Bad zip entry for ' + base);
+        const start = lho + 30 + lh.getUint16(26, true) + lh.getUint16(28, true);
+        const data = zipFile.slice(start, start + csize);
+        let blob;
+        if (method === 0) blob = data;
+        else if (method === 8) {
+          if (typeof DecompressionStream === 'undefined') throw new Error('This Safari is too old to open compressed zips (needs iPadOS 16.4+).');
+          blob = await new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+        } else throw new Error(base + ': unsupported zip compression (' + method + ').');
+        return new File([blob], base, { type: mime });
+      }
+    });
+  }
+  return out;
+}
+// </ZIPREAD>
+
+const fmtSize = n => n >= 1048576 ? (n / 1048576).toFixed(2) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
+
+async function loadPhotoFile(f, quiet) {
+  stage('reading photo');
+  if (f.get) f = await f.get();
+  if (!quiet) { setStatus('Reading photo…'); await tick(); }
+  srcName = f.name.replace(/\.[^.]+$/, '') || 'photo';
+  const url = URL.createObjectURL(f);
+  let nw, nh, sc;
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const maxSide = +$('maxside').value;
+    nw = img.naturalWidth; nh = img.naturalHeight;
+    sc = Math.min(1, maxSide / Math.max(nw, nh));
+    W = Math.max(1, Math.round(nw * sc)); H = Math.max(1, Math.round(nh * sc));
+    srcCanvas = $('before'); srcCanvas.width = W; srcCanvas.height = H;
+    const sctx = srcCanvas.getContext('2d', { willReadFrequently: true });
+    sctx.imageSmoothingQuality = 'high';
+    sctx.drawImage(img, 0, 0, W, H);
+  } finally { URL.revokeObjectURL(url); }
+  const px = srcCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+  Ys = new Uint8ClampedArray(W * H);
+  for (let i = 0, p = 0; i < Ys.length; i++, p += 4) Ys[i] = 0.299 * px[p] + 0.587 * px[p + 1] + 0.114 * px[p + 2];
+  { // auto-levels: stretch the 0.5th..99.5th percentile range to full
+    const hist = new Uint32Array(256); for (let i = 0; i < Ys.length; i++) hist[Ys[i]]++;
+    const cut = Ys.length * 0.005; let acc = 0, lo = 0, hi = 255;
+    for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc > cut) { lo = v; break; } }
+    acc = 0; for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc > cut) { hi = v; break; } }
+    levLo = lo; levScale = (hi - lo > 20) ? 255 / (hi - lo) : 1; if (levScale === 1) levLo = 0;
+  }
+  chromaReady = false; cbPlane = crPlane = null; outImg = null; Yblur = null;
+  $('after').width = W; $('after').height = H;
+  $('after').getContext('2d').clearRect(0, 0, W, H);
+  $('sizeTag').textContent = 'Original file: ' + fmtSize(f.size) + ' · ' + nw + '×' + nh;
+  $('resultPanel').classList.remove('hidden');
+  fitViewer();
+  stage('idle');
+  if (!quiet) setStatus('Photo loaded: ' + nw + '×' + nh + ', ' + fmtSize(f.size) + (sc < 1 ? ' (working at ' + W + '×' + H + ')' : '') + '\n' + (session ? 'Tap “Colorize”.' : 'Now tap “Load model”.'), 'ok');
+}
+
+function renderBatch() {
+  $('batchTitle').textContent = batchItems.length + ' photos selected';
+  $('batchList').textContent = batchItems.map((it, i) => (i + 1) + '. ' + it.file.name + ' (' + fmtSize(it.file.size) + ') — ' + it.state).join('\n');
+}
+
+$('photo').addEventListener('change', async ev => {
+  let files = Array.from(ev.target.files || []);
+  ev.target.value = '';
+  if (!files.length || busy) return;
+  if (files.some(f => /\.zip$/i.test(f.name) || /zip/.test(f.type))) {
+    const picked = [];
+    busy = true; refreshButtons();
+    try {
+      for (const f of files) {
+        if (/\.zip$/i.test(f.name) || /zip/.test(f.type)) {
+          setStatus('Reading the list of photos in ' + f.name + '…'); await tick();
+          picked.push(...await readZipEntries(f));
+        } else picked.push(f);
+      }
+    } catch (e) { showError(e, 'opening zip'); busy = false; refreshButtons(); return; }
+    busy = false; refreshButtons();
+    if (!picked.length) { setStatus('No photos (jpg, png, webp, gif, bmp) found in that zip.', 'bad'); return; }
+    archiveName = files.filter(f => /\.zip$/i.test(f.name) || /zip/.test(f.type)).map(f => f.name).join(', ');
+    files = picked;
+  } else archiveName = '';
+  if (files.length === 1) {
+    batchItems = [];
+    $('batchPanel').classList.add('hidden'); renderGallery();
+    busy = true; refreshButtons();
+    try { await loadPhotoFile(files[0], false); }
+    catch (e) { showError(e, 'reading photo'); }
+    busy = false; refreshButtons();
+    return;
+  }
+  files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  batchItems = files.map(f => ({ file: f, state: 'waiting', raw: null, adj: null, thumb: '', blob: null, type: '', name: '', adjusted: false }));
+  renderBatch(); renderGallery();
+  $('batchPanel').classList.remove('hidden');
+  setStatus(files.length + ' photos selected.\n' + (session ? 'Tap “Colorize all” in the Batch box.' : 'Tap “Load model” first, then “Colorize all”.'), 'ok');
+  refreshButtons();
+});
+
+// ---------- colorize ----------
+async function runModelOnce(S) {
+  const norm = $('norm').value;
+  const sm = document.createElement('canvas'); sm.width = S; sm.height = S;
+  const ctx = sm.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(srcCanvas, 0, 0, S, S);
+  const px = ctx.getImageData(0, 0, S, S).data;
+  const plane = S * S, data = new Float32Array(3 * plane);
+  for (let i = 0, p = 0; i < plane; i++, p += 4) {
+    const y = (0.299 * px[p] + 0.587 * px[p + 1] + 0.114 * px[p + 2]) / 255;
+    for (let c = 0; c < 3; c++) data[c * plane + i] = norm === 'imagenet' ? (y - IMAGENET_MEAN[c]) / IMAGENET_STD[c] : (norm === 'raw255' ? y * 255 : y);
+  }
+  const feeds = {};
+  feeds[session.inputNames[0]] = new ort.Tensor('float32', data, [1, 3, S, S]);
+  const res = await session.run(feeds);
+  const t = res[session.outputNames[0]];
+  const d = t.dims;
+  const oh = d[d.length - 2], ow = d[d.length - 1];
+  if (!(d.length === 4 || d.length === 3) || d[d.length - 3] !== 3) throw new Error('Unexpected model output shape: [' + d.join(', ') + ']');
+  return { out: tensorToRGBA(t.data, ow, oh, norm === 'raw255' ? 1 : 0), ow, oh };
+}
+
+// Turn a small model output (RGBA at model size) into full-size chroma planes for the loaded photo.
+async function applyRawToCurrent(raw, quiet) {
+  currentRaw = raw;
+  const rc = $('raw'); rc.width = raw.ow; rc.height = raw.oh; rc.style.display = 'block';
+  rc.getContext('2d').putImageData(new ImageData(raw.rgba, raw.ow, raw.oh), 0, 0);
+  stage('merging');
+  if (!quiet) { setStatus('Merging color with your full-resolution photo…'); await tick(); }
+  cbPlane = new Int8Array(W * H); crPlane = new Int8Array(W * H);
+  if (!$('edge').checked) {
+    const big = document.createElement('canvas'); big.width = W; big.height = H;
+    const bctx = big.getContext('2d', { willReadFrequently: true });
+    bctx.imageSmoothingEnabled = true; bctx.imageSmoothingQuality = 'high';
+    bctx.drawImage(rc, 0, 0, W, H);
+    extractChroma(bctx.getImageData(0, 0, W, H).data, W * H, cbPlane, crPlane);
+  } else {
+    // 1) work at up to 1280 px: stretch the model's color to that size and make it follow the photo's real edges
+    const gmax = Math.min(1280, Math.max(W, H)), sc = gmax / Math.max(W, H);
+    const gw = Math.max(2, Math.round(W * sc)), gh = Math.max(2, Math.round(H * sc)), gn = gw * gh;
+    const g = document.createElement('canvas'); g.width = gw; g.height = gh;
+    const gctx = g.getContext('2d', { willReadFrequently: true });
+    gctx.imageSmoothingEnabled = true; gctx.imageSmoothingQuality = 'high';
+    gctx.drawImage(srcCanvas, 0, 0, gw, gh);
+    const gp = gctx.getImageData(0, 0, gw, gh).data, I = new Float32Array(gn);
+    for (let i = 0, q = 0; i < gn; i++, q += 4) I[i] = (0.299 * gp[q] + 0.587 * gp[q + 1] + 0.114 * gp[q + 2]) / 255;
+    gctx.drawImage(rc, 0, 0, gw, gh);
+    const cb8 = new Int8Array(gn), cr8 = new Int8Array(gn);
+    extractChroma(gctx.getImageData(0, 0, gw, gh).data, gn, cb8, cr8);
+    const pcb = new Float32Array(gn), pcr = new Float32Array(gn);
+    for (let i = 0; i < gn; i++) { pcb[i] = cb8[i]; pcr[i] = cr8[i]; }
+    const [fcb, fcr] = guidedFilter(I, [pcb, pcr], gw, gh, Math.max(4, Math.round(gmax / 50)), 0.002);
+    // 2) stretch the filtered color up to full size (stored as an image: R = Cb+128, G = Cr+128)
+    const enc = new ImageData(gw, gh);
+    for (let i = 0, q = 0; i < gn; i++, q += 4) {
+      enc.data[q] = Math.max(0, Math.min(255, Math.round(fcb[i] + 128)));
+      enc.data[q + 1] = Math.max(0, Math.min(255, Math.round(fcr[i] + 128)));
+      enc.data[q + 2] = 128; enc.data[q + 3] = 255;
+    }
+    gctx.putImageData(enc, 0, 0);
+    const big = document.createElement('canvas'); big.width = W; big.height = H;
+    const bctx = big.getContext('2d', { willReadFrequently: true });
+    bctx.imageSmoothingEnabled = true; bctx.imageSmoothingQuality = 'high';
+    bctx.drawImage(g, 0, 0, W, H);
+    const bd = bctx.getImageData(0, 0, W, H).data;
+    for (let i = 0, q = 0; i < W * H; i++, q += 4) {
+      cbPlane[i] = Math.max(-127, Math.min(127, bd[q] - 128));
+      crPlane[i] = Math.max(-127, Math.min(127, bd[q + 1] - 128));
+    }
+  }
+  outImg = new ImageData(W, H);
+  chromaReady = true;
+  applyStrength();
+}
+
+// Runs the model on the currently loaded photo and fills the result canvas.
+async function colorizeCurrent(quiet) {
+  const S = +$('detail').value;
+  if (S !== 256 && !sizeFree) throw new Error('This model file only runs at 256. Set “Model detail” to 256.');
+  stage('running model at detail ' + S);
+  const { out, ow, oh } = await runModelOnce(S);
+  const raw = { rgba: out.rgba, ow, oh };
+  await applyRawToCurrent(raw, quiet);
+  stage('done');
+  return { out, raw };
+}
+
+$('btnRun').addEventListener('click', async () => {
+  if (busy || !session || !Ys) return;
+  busy = true; refreshButtons();
+  const t0 = performance.now();
+  try {
+    setProgress(null);
+    setStatus('Running the model at ' + $('detail').value + '×' + $('detail').value + '…');
+    await tick();
+    const { out } = await colorizeCurrent(false);
+    const secs = ((performance.now() - t0) / 1000).toFixed(1);
+    setStatus('Done in ' + secs + ' s at model detail ' + $('detail').value + ' (output range ' + out.min.toFixed(2) + ' to ' + out.max.toFixed(2) + ').\nDrag the slider to compare, then Save / Share.', 'ok');
+  } catch (e) { showError(e, 'colorizing'); }
+  busy = false; refreshButtons();
+});
+
+function applyStrength() {
+  if (!chromaReady) return;
+  const A = getAdj();
+  if (A.sharpen > 0 && !Yblur) Yblur = blurY(Ys, W, H, Math.max(1, Math.round(Math.max(W, H) / 1500)));
+  const P = { s: A.strength / 100, amt: A.sharpen / 100, warm: A.warmth, tint: A.tint, shadow: A.shadow, high: A.highlight,
+    bright: A.bright * 1.5, contrast: 1 + A.contrast / 100, lo: A.auto ? levLo : 0, scale: A.auto ? levScale : 1 };
+  mergeYCC(Ys, cbPlane, crPlane, outImg.data, W * H, P, Yblur);
+  $('after').getContext('2d').putImageData(outImg, 0, 0);
+}
+
+// ----- adjustment controls: built once for the batch box ("B") and once for the result panel -----
+const ADJ_DEFS = [
+  { id: 'strength', label: 'Color strength', min: 0, max: 300, def: 100, unit: '%' },
+  { id: 'warmth', label: 'Warmth (− bluer, + browner)', min: -50, max: 50, def: 0 },
+  { id: 'bright', label: 'Brightness', min: -50, max: 50, def: 0 },
+  { id: 'contrast', label: 'Contrast', min: -50, max: 50, def: 0 },
+  { id: 'sharpen', label: 'Sharpen', min: 0, max: 200, def: 0, unit: '%' },
+  { id: 'tint', label: 'Tint (− greener, + pinker)', min: -50, max: 50, def: 0, more: true },
+  { id: 'shadow', label: 'Shadows warmth', min: -50, max: 50, def: 0, more: true },
+  { id: 'highlight', label: 'Highlights warmth', min: -50, max: 50, def: 0, more: true }
+];
+const ADJ_CHECKS = [
+  { id: 'auto', label: 'Auto levels (stretch dark to light)', def: false },
+  { id: 'edge', label: 'Edge-aware color (less color bleeding)', def: true }
+];
+const ADJ_DEFAULTS = {}; ADJ_DEFS.forEach(d => ADJ_DEFAULTS[d.id] = d.def); ADJ_CHECKS.forEach(c => ADJ_DEFAULTS[c.id] = c.def);
+function buildAdj(container, suf) {
+  const one = d => '<div><label>' + d.label + ': <b id="v_' + d.id + suf + '">' + d.def + '</b>' + (d.unit || '') + '</label>' +
+    '<input id="' + d.id + suf + '"' + (d.more ? '' : ' class="pill c-' + d.id + '"') + ' type="range" min="' + d.min + '" max="' + d.max + '" value="' + d.def + '"></div>';
+  container.innerHTML =
+    '<div class="grid">' + ADJ_DEFS.filter(d => !d.more).map(one).join('') + '</div>' +
+    '<details><summary>More color controls (tint, shadows, highlights)</summary><div class="grid">' + ADJ_DEFS.filter(d => d.more).map(one).join('') + '</div></details>' +
+    ADJ_CHECKS.map(c => '<label class="chk"><input type="checkbox" id="' + c.id + suf + '"' + (c.def ? ' checked' : '') + '> ' + c.label + '</label>').join('');
+}
+buildAdj($('adjMain'), ''); buildAdj($('adjBatch'), 'B');
+// keep each pill's colored fill in step with its thumb
+function paintPill(el) { if (el.classList.contains('pill')) el.style.setProperty('--p', (el.value - el.min) / (el.max - el.min)); }
+document.querySelectorAll('input.pill').forEach(paintPill);
+function setAdj(name, v) {
+  [name, name + 'B'].forEach(id => {
+    const el = $(id); if (el.type === 'checkbox') el.checked = !!v; else { el.value = v; paintPill(el); }
+    const lab = $('v_' + id); if (lab) lab.textContent = v;
+  });
+}
+function getAdj() {
+  const o = {};
+  ADJ_DEFS.forEach(d => { o[d.id] = +$(d.id).value; });
+  ADJ_CHECKS.forEach(c => { o[c.id] = $(c.id).checked; });
+  return o;
+}
+function setAllAdj(o) { Object.keys(ADJ_DEFAULTS).forEach(k => setAdj(k, o && o[k] !== undefined ? o[k] : ADJ_DEFAULTS[k])); }
+let adjTimer = null;
+function scheduleApply() { if (adjTimer) cancelAnimationFrame(adjTimer); adjTimer = requestAnimationFrame(applyStrength); }
+ADJ_DEFS.forEach(d => {
+  ['', 'B'].forEach(suf => $(d.id + suf).addEventListener('input', () => { setAdj(d.id, $(d.id + suf).value); scheduleApply(); }));
+});
+let edgeBusy = false;
+ADJ_CHECKS.forEach(c => {
+  ['', 'B'].forEach(suf => $(c.id + suf).addEventListener('change', async () => {
+    setAdj(c.id, $(c.id + suf).checked);
+    if (c.id === 'edge' && chromaReady && currentRaw && !edgeBusy && !batchRunning) {
+      edgeBusy = true;
+      try { await tick(); await applyRawToCurrent(currentRaw, true); } catch (e) { showError(e, 'updating color'); }
+      edgeBusy = false;
+    } else scheduleApply();
+  }));
+});
+
+// ---------- compare slider ----------
+$('split').addEventListener('input', () => { $('cmp').style.setProperty('--x', $('split').value + '%'); });
+$('cmp').style.setProperty('--x', '50%');
+
+// ---------- save ----------
+const extFor = type => type === 'image/png' ? '.png' : '.jpg';
+async function encodeCurrent() {
+  const type = $('fmt').value;
+  const blob = await new Promise(r => $('after').toBlob(r, type, 0.95));
+  if (!blob) throw new Error('Could not create the image file (the image may be too large for this device). Try a smaller “Max size”.');
+  return { blob, type, name: srcName + '_color' + extFor(type) };
+}
+function downloadBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+
+$('btnSave').addEventListener('click', async () => {
+  if (!chromaReady) { setStatus('Nothing to save yet. Run “Colorize” first.', 'bad'); return; }
+  try {
+    const { blob, type, name } = await encodeCurrent();
+    const file = new File([blob], name, { type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); } catch (e) { if (e.name !== 'AbortError') throw e; }
+    } else downloadBlob(blob, name);
+  } catch (e) { showError(e, 'saving'); }
+});
+
+// ---------- finished ZIP: share it (Dropbox etc.) or save it ----------
+// Sharing needs its own tap, so the ZIP is built first and then offered here.
+let zipReady = null;
+const collectionName = () => archiveName.split(', ')[0].replace(/\.zip$/i, '');
+function offerZip(blob, name) {
+  zipReady = { blob, name };
+  const file = new File([blob], name, { type: 'application/zip' });
+  $('zipShare').classList.toggle('hidden', !(navigator.canShare && navigator.canShare({ files: [file] })));
+  $('zipName').textContent = name + ' (' + fmtSize(blob.size) + ') is ready.';
+  $('zipBar').classList.remove('hidden');
+}
+$('zipShare').addEventListener('click', async () => {
+  const file = new File([zipReady.blob], zipReady.name, { type: 'application/zip' });
+  try { await navigator.share({ files: [file] }); $('zipName').textContent = zipReady.name + ' was handed to the share sheet.'; }
+  catch (e) { if (e.name !== 'AbortError') $('zipName').textContent = 'Sharing did not work (' + e.message + '). Use “Save to this iPad”.'; }
+});
+$('zipSave').addEventListener('click', () => downloadBlob(zipReady.blob, zipReady.name));
+$('zipClose').addEventListener('click', () => { $('zipBar').classList.add('hidden'); zipReady = null; });
+
+// ---------- batch: gallery + viewer ----------
+function makeThumb() {
+  const t = document.createElement('canvas'), sc = 240 / Math.max(W, H);
+  t.width = Math.max(1, Math.round(W * sc)); t.height = Math.max(1, Math.round(H * sc));
+  const c = t.getContext('2d'); c.imageSmoothingQuality = 'high';
+  c.drawImage($('after'), 0, 0, t.width, t.height);
+  return t.toDataURL('image/jpeg', 0.8);
+}
+const ADJ_SHORT = { strength: 'color', warmth: 'warm', tint: 'tint', shadow: 'shadow', highlight: 'high', bright: 'bright', contrast: 'contrast', sharpen: 'sharp', auto: 'auto', edge: 'edge' };
+function adjSummary(a) {
+  if (!a) return '';
+  const parts = [a.strength + '%'];
+  Object.keys(ADJ_SHORT).forEach(k => {
+    if (k === 'strength' || a[k] === ADJ_DEFAULTS[k]) return;
+    parts.push(typeof a[k] === 'boolean' ? (a[k] ? ADJ_SHORT[k] + ' on' : ADJ_SHORT[k] + ' off') : ADJ_SHORT[k] + ' ' + a[k]);
+  });
+  return parts.slice(0, 4).join(' · ');
+}
+function renderGallery() {
+  const g = $('thumbs'); g.textContent = '';
+  const any = batchItems.some(x => x.blob);
+  $('galleryHint').style.display = any ? 'block' : 'none';
+  batchItems.forEach((it, i) => {
+    if (!it.blob) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'thumb' + (it.adjusted ? ' adj' : '');
+    const img = document.createElement('img'); img.src = it.thumb; img.alt = it.name;
+    const sp = document.createElement('span'); sp.textContent = it.name + ' · ' + adjSummary(it.adj) + ' · ' + fmtSize(it.blob.size);
+    b.appendChild(img); b.appendChild(sp);
+    b.addEventListener('click', () => openFromThumb(i));
+    g.appendChild(b);
+  });
+}
+const sideBySide = window.matchMedia('(orientation:landscape) and (min-width:900px)');
+// Limit the photo's width so the whole picture (and the bar under it) fits on screen.
+function fitViewer() {
+  const viewing = $('resultPanel').classList.contains('viewer'), side = sideBySide.matches;
+  const room = window.innerHeight - (viewing ? (side ? 150 : 250) : 90);
+  $('cmp').style.maxWidth = (W && (viewing || side)) ? Math.max(280, room * W / H) + 'px' : '';
+  $('cmp').style.margin = '0 auto';
+}
+async function showViewer(i) {
+  const it = batchItems[i];
+  setStatus('Opening ' + it.file.name + '…'); await tick();
+  await loadPhotoFile(it.file, true);
+  setAllAdj(it.adj);
+  $('fmt').value = it.type; $('fmtB').value = it.type;
+  await applyRawToCurrent(it.raw, true);
+  viewIdx = i;
+  $('vName').textContent = (i + 1) + ' / ' + batchItems.length + ' · ' + it.name;
+  const rp = $('resultPanel');
+  rp.classList.remove('hidden'); rp.classList.add('viewer');
+  document.body.style.overflow = 'hidden';
+  fitViewer(); rp.scrollTop = 0; rp.querySelector('.colR').scrollTop = 0;
+}
+// If strength or format changed in the viewer, re-encode the photo and refresh its thumbnail.
+async function commitViewer() {
+  const it = batchItems[viewIdx];
+  const cur = getAdj(), type = $('fmt').value;
+  if (JSON.stringify(cur) === JSON.stringify(it.adj) && type === it.type) return;
+  const e = await encodeCurrent();
+  it.blob = e.blob;
+  if (type !== it.type) it.name = it.name.replace(/\.[^.]+$/, '') + extFor(type);
+  it.type = e.type; it.adj = cur; it.adjusted = true;
+  it.thumb = makeThumb();
+}
+function exitViewer() {
+  const rp = $('resultPanel');
+  rp.classList.remove('viewer'); rp.classList.add('hidden');
+  document.body.style.overflow = '';
+  viewIdx = -1;
+  fitViewer();
+  setAllAdj(batchDefault);
+  renderGallery(); renderBatch();
+  setStatus('Back at the thumbnails. Tap another photo, or save everything.', 'ok');
+}
+async function openFromThumb(i) {
+  if (busy || batchRunning || !batchItems[i] || !batchItems[i].raw) return;
+  busy = true; refreshButtons();
+  try { await showViewer(i); } catch (e) { showError(e, 'opening photo'); }
+  busy = false; refreshButtons();
+}
+function neighbour(d) {
+  for (let j = viewIdx + d; j >= 0 && j < batchItems.length; j += d) if (batchItems[j].raw && batchItems[j].blob) return j;
+  return -1;
+}
+async function stepViewer(d) {
+  if (busy || viewIdx < 0) return;
+  const j = neighbour(d); if (j < 0) return;
+  busy = true; refreshButtons();
+  try { await commitViewer(); await showViewer(j); } catch (e) { showError(e, 'switching photo'); }
+  busy = false; refreshButtons();
+}
+$('vNext').addEventListener('click', () => stepViewer(1));
+$('vPrev').addEventListener('click', () => stepViewer(-1));
+$('vBack').addEventListener('click', async () => {
+  if (busy || viewIdx < 0) return;
+  busy = true; refreshButtons();
+  try { await commitViewer(); exitViewer(); } catch (e) { showError(e, 'saving adjustment'); }
+  busy = false; refreshButtons();
+});
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && viewIdx >= 0) $('vBack').click(); });
+window.addEventListener('resize', fitViewer);
+
+// swipe across the photo: left = next, right = previous
+let swipe = null;
+$('cmp').addEventListener('touchstart', ev => {
+  const zoomed = window.visualViewport && window.visualViewport.scale > 1.05;
+  swipe = (viewIdx >= 0 && ev.touches.length === 1 && !zoomed) ? { x: ev.touches[0].clientX, y: ev.touches[0].clientY } : null;
+}, { passive: true });
+$('cmp').addEventListener('touchmove', ev => { if (ev.touches.length > 1) swipe = null; }, { passive: true });
+$('cmp').addEventListener('touchcancel', () => { swipe = null; });
+$('cmp').addEventListener('touchend', ev => {
+  if (!swipe) return;
+  const t = ev.changedTouches[0], dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+  swipe = null;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > 1.5 * Math.abs(dy)) stepViewer(dx < 0 ? 1 : -1);
+});
+
+// keep the two format menus in step
+$('fmt').addEventListener('change', () => { $('fmtB').value = $('fmt').value; });
+$('fmtB').addEventListener('change', () => { $('fmt').value = $('fmtB').value; });
+
+// ---------- batch run ----------
+$('btnBatchStop').addEventListener('click', () => { batchStop = true; setStatus('Stopping after the current photo…'); });
+
+$('btnBatch').addEventListener('click', async () => {
+  if (busy) return;
+  if (!session) { setStatus('Tap “Load model” first.', 'bad'); return; }
+  if (!batchItems.length) return;
+  busy = true; batchRunning = true; batchStop = false;
+  batchDefault = getAdj();
+  batchItems.forEach(it => { it.state = 'waiting'; it.raw = null; it.blob = null; it.thumb = ''; it.adjusted = false; it.name = ''; });
+  renderBatch(); renderGallery(); refreshButtons();
+  const names = new Set(), n = batchItems.length, t0 = performance.now();
+  let okCount = 0;
+  try {
+    for (let i = 0; i < n; i++) {
+      if (batchStop) { for (let j = i; j < n; j++) batchItems[j].state = 'skipped'; break; }
+      const it = batchItems[i], f = it.file;
+      it.state = 'working…'; renderBatch();
+      setStatus('Photo ' + (i + 1) + ' of ' + n + ': ' + f.name + '\n(this page may seem frozen while the model runs)');
+      await tick();
+      try {
+        await loadPhotoFile(f, true);
+        const t1 = performance.now();
+        const { raw } = await colorizeCurrent(true);
+        const e = await encodeCurrent();
+        let name = e.name, k = 2;
+        while (names.has(name)) name = e.name.replace(/(\.[^.]+)$/, '_' + (k++) + '$1');
+        names.add(name);
+        it.raw = raw; it.blob = e.blob; it.type = e.type; it.name = name;
+        it.adj = Object.assign({}, batchDefault); it.thumb = makeThumb();
+        it.state = 'done, ' + fmtSize(e.blob.size) + ', detail ' + raw.ow + ', ' + ((performance.now() - t1) / 1000).toFixed(1) + ' s';
+        okCount++;
+      } catch (err) {
+        console.error(err);
+        it.state = 'FAILED: ' + ((err && err.message) ? err.message : err);
+      }
+      renderBatch(); renderGallery();
+      await tick();
+    }
+    const secs = ((performance.now() - t0) / 1000).toFixed(0);
+    stage('done');
+    $('resultPanel').classList.add('hidden');
+    setStatus('Batch finished: ' + okCount + ' of ' + n + ' photos colorized in ' + secs + ' s.\nTap a thumbnail to enlarge it and adjust the color, or use “Save all” / “ZIP of finished photos”.', okCount ? 'ok' : 'bad');
+  } catch (e) { showError(e, 'batch'); }
+  busy = false; batchRunning = false; refreshButtons();
+});
+
+$('btnBatchSave').addEventListener('click', async () => {
+  const res = batchItems.filter(x => x.blob);
+  if (!res.length) return;
+  try {
+    const files = res.map(r => new File([r.blob], r.name, { type: r.type }));
+    if (navigator.canShare && navigator.canShare({ files })) {
+      try { await navigator.share({ files }); } catch (e) { if (e.name !== 'AbortError') throw e; }
+    } else {
+      for (const r of res) { downloadBlob(r.blob, r.name); await new Promise(rs => setTimeout(rs, 500)); }
+    }
+  } catch (e) { showError(new Error((e && e.message ? e.message : e) + '\nTry “ZIP of finished photos” instead.'), 'saving'); }
+});
+
+$('btnBatchZip').addEventListener('click', async () => {
+  const res = batchItems.filter(x => x.blob);
+  if (!res.length) return;
+  try {
+    setStatus('Building ZIP…'); await tick();
+    const zip = await makeZip(res.map(r => ({ name: r.name, blob: r.blob })));
+    const d = new Date(), pad = x => String(x).padStart(2, '0');
+    offerZip(zip, collectionName() ? collectionName() + '_colorized.zip' : 'Colorized_' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '_' + pad(d.getHours()) + pad(d.getMinutes()) + '.zip');
+    setStatus('ZIP of ' + res.length + ' finished photos (' + fmtSize(zip.size) + ') ready. Choose what to do with it in the bar at the bottom.', 'ok');
+  } catch (e) { showError(e, 'building ZIP'); }
+});
+
+
+// ---------- raw-color export (for Colorize_Adjust on a computer) ----------
+// A bundle per photo: <name>__orig.jpg (the photo at working size), <name>__raw.png (the model's untouched 256x256 color),
+// <name>__settings.json (the slider settings). Colorize_Adjust redoes the merge from these, so nothing is baked in.
+const stamp = () => { const d = new Date(), p = x => String(x).padStart(2, '0'); return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '_' + p(d.getHours()) + p(d.getMinutes()); };
+function rawToPngBlob(raw) {
+  const c = document.createElement('canvas'); c.width = raw.ow; c.height = raw.oh;
+  c.getContext('2d').putImageData(new ImageData(raw.rgba, raw.ow, raw.oh), 0, 0);
+  return new Promise(r => c.toBlob(r, 'image/png'));
+}
+const settingsBlob = adj => new Blob([JSON.stringify({ app: 'Colorize', rev: REV, adj })], { type: 'application/json' });
+// Re-reads a photo and returns it at the same working size the colorizer used (max side from Settings), as a high-quality JPEG.
+async function origJpegBlob(f) {
+  if (f.get) f = await f.get();
+  const url = URL.createObjectURL(f);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const sc = Math.min(1, +$('maxside').value / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * sc)); c.height = Math.max(1, Math.round(img.naturalHeight * sc));
+    const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.97));
+    if (!blob) throw new Error('Could not create the image file for ' + f.name + '. Try a smaller “Max size”.');
+    return blob;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+$('btnSaveRaw').addEventListener('click', async () => {
+  if (busy || !chromaReady || !currentRaw) return;
+  busy = true; refreshButtons();
+  try {
+    setStatus('Building raw-color ZIP…'); await tick();
+    const orig = await new Promise(r => $('before').toBlob(r, 'image/jpeg', 0.97));
+    if (!orig) throw new Error('Could not create the image file. Try a smaller “Max size”.');
+    const png = await rawToPngBlob(currentRaw), base = srcName;
+    const zip = await makeZip([{ name: base + '__orig.jpg', blob: orig }, { name: base + '__raw.png', blob: png }, { name: base + '__settings.json', blob: settingsBlob(getAdj()) }]);
+    offerZip(zip, base + '_rawcolor.zip');
+    setStatus('Raw-color ZIP (' + fmtSize(zip.size) + ') ready. Open it on your computer with Colorize_Adjust_REV1.html.', 'ok');
+  } catch (e) { showError(e, 'saving raw color'); }
+  busy = false; refreshButtons();
+});
+
+$('btnBatchRaw').addEventListener('click', async () => {
+  const res = batchItems.filter(x => x.raw);
+  if (!res.length || busy) return;
+  busy = true; refreshButtons();
+  try {
+    const entries = [], used = new Set();
+    for (let i = 0; i < res.length; i++) {
+      const it = res[i];
+      setStatus('Raw-color ZIP: photo ' + (i + 1) + ' of ' + res.length + '…'); await tick();
+      const b0 = it.file.name.replace(/\.[^.]+$/, '') || 'photo'; let base = b0, k = 2;
+      while (used.has(base)) base = b0 + '_' + (k++);
+      used.add(base);
+      entries.push({ name: base + '__orig.jpg', blob: await origJpegBlob(it.file) },
+                   { name: base + '__raw.png', blob: await rawToPngBlob(it.raw) },
+                   { name: base + '__settings.json', blob: settingsBlob(it.adj || batchDefault || getAdj()) });
+    }
+    setStatus('Building ZIP…'); await tick();
+    const zip = await makeZip(entries);
+    offerZip(zip, collectionName() ? collectionName() + '_rawcolor.zip' : 'RawColor_' + stamp() + '.zip');
+    setStatus('Raw-color ZIP of ' + res.length + ' photos (' + fmtSize(zip.size) + ') ready. Open it on your computer with Colorize_Adjust_REV1.html.', 'ok');
+  } catch (e) { showError(e, 'building raw-color ZIP'); }
+  busy = false; refreshButtons();
+});
+
+$('btnRun2').addEventListener('click', () => $('btnRun').click());
+refreshButtons();
+</script>
+</body>
+</html>
