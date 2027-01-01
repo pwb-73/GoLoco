@@ -1,5 +1,5 @@
 <!-- ============================================================ -->
-<!-- GoLoco · index274 REV1                                            -->
+<!-- GoLoco · index275                                            -->
 <!-- ============================================================ -->
 <!DOCTYPE html>
 <html lang="en">
@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="GoLoco">
-<title>GoLoco · index274 REV1</title>
+<title>GoLoco · index275</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600;900&family=VT323&display=swap" rel="stylesheet">
 <style>
@@ -124,6 +124,12 @@ body::before {
 #search-wrap:has(#lyrics-ticker:not(.hidden)) #search-bar { border-color: transparent; }
 #search-bar { width: 100%; background: transparent; border: 1px solid transparent; border-radius: 0; padding: 5px 12px 5px 30px; font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--text-dark); outline: none; letter-spacing: 0.5px; }
 #search-bar::placeholder { color: var(--text-light); } #search-bar:focus { border-color: var(--orange); }
+#search-wrap.has-text #search-bar { background: #fffff0; border: 3px solid var(--orange); font-size: 24px; font-weight: 700; color: #000; padding: 8px 190px 8px 30px; }
+#search-info { display: none; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); align-items: center; gap: 8px; z-index: 3; }
+#search-wrap.has-text #search-info { display: flex; }
+#search-count { font-family: 'Share Tech Mono', monospace; font-size: 14px; color: #000; white-space: nowrap; }
+#search-clear { background: var(--orange); border: none; color: #fff; font-size: 18px; width: 38px; height: 34px; cursor: pointer; }
+#set-name { background: #fffff0; border: 1px solid var(--tan); padding: 0 8px; margin-right: -2px; font-family: 'Share Tech Mono', monospace; font-size: 20px; color: #000; cursor: pointer; flex-shrink: 0; }
 .search-icon { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); font-size: 12px; color: #5a4030; pointer-events: none; }
 .topbar-btns { display: flex; gap: 6px; flex-shrink: 0; }
 .sel-btn {
@@ -760,7 +766,7 @@ tr.played-row.playing td { opacity: 1; }
 </head>
 <body>
 <script>/* *** BUMP_VERSION_HERE *** */
-const APP_VERSION = 'index274 REV1';
+const APP_VERSION = 'index275';
 </script>
 <div id="app">
 
@@ -777,7 +783,8 @@ const APP_VERSION = 'index274 REV1';
           <span class="lyric-slot" id="lyric-slot-a"></span>
           <span class="lyric-slot" id="lyric-slot-b"></span>
         </div>
-        <input type="text" id="search-bar" placeholder="SEARCH..." oninput="onSearch(this.value)">
+        <input type="text" id="search-bar" placeholder="SEARCH..." autocomplete="off" autocorrect="off" spellcheck="false" oninput="onSearch(this.value)">
+        <div id="search-info"><span id="search-count"></span><button id="search-clear" onpointerdown="event.preventDefault()" onclick="clearSearch()" title="Clear search">✕</button></div>
       </div>
       <div style="margin-left:auto; flex-shrink:0; display:flex; align-items:center; height:100%; padding-right:8px;">
         <div class="brand" onclick="triggerFileImport()" title="Tap to load a new set of songs (replaces the current set)"><span class="gl">G</span><span class="gl">O</span><span class="gl">L</span><span class="gl">O</span><span class="gl">C</span><span class="gl">O</span></div>
@@ -808,7 +815,8 @@ const APP_VERSION = 'index274 REV1';
             </button>
           </div>
           <div class="sort-hint" id="sort-hint" style="padding:0;flex:1;"><button class="sort-clear-btn" id="sort-clear-btn" onclick="clearSort()">✕ clear sort</button></div>
-          <span id="storage-label" title="Songs stored in the app" style="font-family:'Share Tech Mono',monospace;font-size:14px;font-weight:400;color:#2a1a08;letter-spacing:1px;flex-shrink:0;margin-right:12px;"></span>
+          <button id="set-name" onclick="editSetName()" title="Collection name — tap to change">add name</button>
+          <span id="storage-label" title="Songs stored in the app" style="font-family:'Share Tech Mono',monospace;font-size:20px;font-weight:400;color:#2a1a08;letter-spacing:0;flex-shrink:0;margin-right:16px;"></span>
           <span id="version-label" style="font-family:'Share Tech Mono',monospace;font-size:20px;font-weight:400;color:#000000;letter-spacing:1px;flex-shrink:0;"></span>
         </div>
         <div class="track-table-wrap">
@@ -1049,7 +1057,7 @@ const APP_VERSION = 'index274 REV1';
 </div>
 
 <div class="notif" id="notif"></div>
-<input type="file" id="file-input" multiple accept="audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/m4a,audio/x-m4a,audio/aac,audio/ogg,audio/flac,audio/x-flac" style="display:none" onchange="handleFiles(event)">
+<input type="file" id="file-input" multiple accept=".zip,application/zip,.mp3,.wav,.m4a,.m4b,.mp4,.aac,.ogg,.flac,.aif,.aiff,.caf,audio/*,audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/m4a,audio/x-m4a,audio/aac,audio/ogg,audio/flac,audio/x-flac" style="display:none" onchange="handleFiles(event)">
 
 <script>
 document.getElementById('version-label').textContent = APP_VERSION;
@@ -1644,7 +1652,60 @@ function showView(view,el){currentView=view;document.querySelectorAll('.view').f
 
 // FILE IMPORT
 function triggerFileImport(){const inp=document.getElementById('file-input');inp.value='';inp.click();}
-function handleFiles(e){const all=Array.from(e.target.files);const files=all.filter(f=>/\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(f.name)||f.type.startsWith('audio/'));e.target.value='';if(!files.length&&!all.length){showNotif('NO AUDIO FILES FOUND');return;}loadNewSet(files.length?files:all);}
+const AUDIO_EXT=/\.(mp3|wav|m4a|m4b|mp4|aac|ogg|flac|aiff?|caf)$/i;
+const AUDIO_MIME={mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',m4b:'audio/mp4',mp4:'audio/mp4',aac:'audio/aac',ogg:'audio/ogg',flac:'audio/flac',aif:'audio/aiff',aiff:'audio/aiff',caf:'audio/x-caf'};
+// Reads the zip's index, then pulls out one song at a time (the whole zip is never loaded into memory)
+async function unzipAudio(zip){
+  const u16=(v,o)=>v.getUint16(o,true), u32=(v,o)=>v.getUint32(o,true);
+  const tailStart=Math.max(0,zip.size-65557);
+  const tail=new DataView(await zip.slice(tailStart).arrayBuffer());
+  let end=-1;
+  for(let i=tail.byteLength-22;i>=0;i--){if(u32(tail,i)===0x06054b50){end=i;break;}}
+  if(end<0)throw new Error('NOT A VALID ZIP');
+  const count=u16(tail,end+10), cdSize=u32(tail,end+12), cdOff=u32(tail,end+16);
+  if(count===0xFFFF||cdOff===0xFFFFFFFF)throw new Error('ZIP TOO LARGE (ZIP64)');
+  const cd=new DataView(await zip.slice(cdOff,cdOff+cdSize).arrayBuffer());
+  const entries=[];
+  for(let i=0,p=0;i<count;i++){
+    const flags=u16(cd,p+8), method=u16(cd,p+10), size=u32(cd,p+20), nlen=u16(cd,p+28), xlen=u16(cd,p+30), clen=u16(cd,p+32), off=u32(cd,p+42);
+    const path=new TextDecoder().decode(new Uint8Array(cd.buffer,p+46,nlen));
+    p+=46+nlen+xlen+clen;
+    const name=path.split('/').pop();
+    if(!AUDIO_EXT.test(name)||name.startsWith('._')||path.startsWith('__MACOSX/'))continue;
+    entries.push({name,flags,method,size,off});
+  }
+  const out=[];let failed=0;
+  for(const en of entries){
+    showNotif('UNZIPPING '+(out.length+failed+1)+' / '+entries.length);
+    try{
+      if(en.flags&1)throw new Error('password protected');
+      const h=new DataView(await zip.slice(en.off,en.off+30).arrayBuffer());
+      const start=en.off+30+u16(h,26)+u16(h,28);
+      let data=zip.slice(start,start+en.size);
+      if(en.method===8)data=await new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+      else if(en.method!==0)throw new Error('unsupported compression');
+      out.push(new File([data],en.name,{type:AUDIO_MIME[en.name.split('.').pop().toLowerCase()]}));
+    }catch(err){console.warn('unzip failed',en.name,err);failed++;}
+  }
+  return {files:out,failed};
+}
+async function handleFiles(e){
+  const all=Array.from(e.target.files);e.target.value='';
+  const zips=all.filter(f=>/\.zip$/i.test(f.name));
+  const files=all.filter(f=>!/\.zip$/i.test(f.name)&&(AUDIO_EXT.test(f.name)||f.type.startsWith('audio/')));
+  let failed=0;
+  for(const z of zips){
+    try{const r=await unzipAudio(z);files.push(...r.files);failed+=r.failed;}
+    catch(err){console.warn(err);showNotif('COULD NOT OPEN ZIP — '+err.message);return;}
+  }
+  if(!files.length){showNotif('NO AUDIO FILES FOUND');return;}
+  loadNewSet(files);
+  setSetName(zips.length?zips[0].name.replace(/\.zip$/i,''):'');
+  if(failed)setTimeout(()=>showNotif(failed+' SONG(S) COULD NOT BE UNZIPPED'),3500);
+}
+function setSetName(n){try{localStorage.setItem('gl_set_name',n);}catch(e){}showSetName();}
+function showSetName(){document.getElementById('set-name').textContent=localStorage.getItem('gl_set_name')||'add name';}
+function editSetName(){const n=prompt('Collection name (e.g. GO-15)',localStorage.getItem('gl_set_name')||'');if(n!==null)setSetName(n.trim());}
 function filenameToId(name){let h=0;for(let i=0;i<name.length;i++){h=(Math.imul(31,h)+name.charCodeAt(i))|0;}return String(h>>>0);}
 
 function processFileList(files){
@@ -1748,7 +1809,9 @@ function getSorted(tracks){if(!sortCriteria.length)return tracks;return[...track
 function getSortVal(t,col){switch(col){case'title':return(t.title||t.name||'').toLowerCase();case'artist':return(t.artist||'').toLowerCase();case'album':return(t.album||'').toLowerCase();case'genre':return(t.genre||'').toLowerCase();case'composer':return(t.composer||'').toLowerCase();case'year':return parseInt(t.year)||0;case'duration':return t.duration||0;case'rating':return ratings[t.id]||0;case'played':return playedThisSession.has(t.id)?1:0;default:return'';}}
 
 // RENDER
-function onSearch(q){searchQ=q.toLowerCase();renderView();}
+function onSearch(q){searchQ=q.toLowerCase();document.getElementById('search-wrap').classList.toggle('has-text',!!q);updateSearchCount();renderView();}
+function updateSearchCount(){const el=document.getElementById('search-count');if(el)el.textContent=searchQ?filteredTracks().length+' of '+library.length+' songs':'';}
+function clearSearch(){const i=document.getElementById('search-bar');i.value='';onSearch('');if(document.activeElement===i)i.blur();else i.dispatchEvent(new Event('blur'));}
 function renderView(){switch(currentView){case'all':renderAll();break;case'albums':renderGrid('albums');break;case'artists':renderGrid('artists');break;case'composers':renderGrid('composers');break;case'tags':renderTags();break;case'queue':renderQueue();break;}}
 function filteredTracks(){return library.filter(t=>{if(searchQ)return(t.title+t.artist+t.album+t.composer+t.genre).toLowerCase().includes(searchQ);return true;});}
 
@@ -1765,10 +1828,11 @@ function scrollPlayingRowToCenter(){
 }
 
 function renderAll(){
+  updateSearchCount();
   const tracks=getSorted(filteredTracks());
   // sub-all track count display removed
   const tbody=document.getElementById('track-tbody');
-  if(!tracks.length){tbody.innerHTML=`<tr><td colspan="7" style="height:60vh;text-align:center;vertical-align:middle;">${library.length===0?'<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;"><button class="empty-btn" onclick="triggerFileImport()">add music files</button></div>':'<div style="font-size:12px;color:var(--text-light);">Try a different search or lower the minimum rating.</div>'}</td></tr>`;return;}
+  if(!tracks.length){tbody.innerHTML=`<tr><td colspan="7" style="height:60vh;text-align:center;vertical-align:middle;">${library.length===0?'<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;"><button class="empty-btn" onclick="triggerFileImport()">add music files</button></div>':`<div style="font-size:22px;">No songs match “${esc(searchQ)}”</div><button class="empty-btn" onclick="clearSearch()">clear search</button>`}</td></tr>`;return;}
   tbody.innerHTML=tracks.map(t=>rowHTML(t)).join('');
 
 }
@@ -2389,7 +2453,7 @@ window.addEventListener('online',  () => { showNotif('NETWORK RESTORED — RESUM
 // ─────────────────────────────────────────────────────────────────────────────
 
 // INIT
-updatePlayedCount();renderAll();
+updatePlayedCount();showSetName();document.getElementById('search-bar').value='';renderAll();
 // Shuffle is on by default — reflect in button state
 document.getElementById('shuffle-btn').classList.add('active');
 // Attach scroll suppression to track table wrap
@@ -2491,10 +2555,10 @@ function updateStorageLabel() {
   if (!el) return;
   if (!library.length) { el.textContent = ''; return; }
   const used = library.reduce((a, t) => a + ((t.file && t.file.size) || 0), 0);
-  el.textContent = 'SET ' + fmtBytes(used) + (_dbOK ? '' : ' · NOT SAVED');
+  el.textContent = fmtBytes(used) + (_dbOK ? '' : ' · NOT SAVED');
   if (_dbOK && navigator.storage && navigator.storage.estimate) {
     navigator.storage.estimate().then(e => {
-      if (e && e.quota && _dbOK && library.length) el.textContent = 'SET ' + fmtBytes(used) + ' · ' + fmtBytes(Math.max(0, e.quota - (e.usage || 0))) + ' FREE';
+      if (e && e.quota && _dbOK && library.length) el.textContent = fmtBytes(used) + ' · ' + fmtBytes(Math.max(0, e.quota - (e.usage || 0))) + ' FREE';
     }).catch(() => {});
   }
 }
@@ -2535,6 +2599,7 @@ function clearCurrentSet() {
 }
 function loadNewSet(list) {
   if (library.length) clearCurrentSet();
+  clearSearch();
   requestPersist();
   processFileList(list);
 }
